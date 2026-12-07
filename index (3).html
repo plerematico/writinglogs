@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extensive Writing</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #d7dde5;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--page-bg, var(--bg));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px 20px 16px;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .version-badge {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.08);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .app {
+      width: min(900px, 100%);
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: -0.01em;
+    }
+
+    .instructions {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .instructions ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .notice {
+      flex: 0 0 auto;
+      display: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .notice.show { display: block; }
+
+    .notice.warn {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    .writing-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    textarea {
+      flex: 1 1 auto;
+      min-height: 140px;
+      width: 100%;
+      resize: none;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px 20px;
+      font: 17px/1.65 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    textarea.locked {
+      background: #f8fafc;
+      color: #334155;
+      cursor: default;
+    }
+
+    .footer-panel {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .counter-box {
+      flex: 1 1 240px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+      min-height: 56px;
+    }
+
+    .counter-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    #word-count {
+      font-size: 1.9rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .save-status {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 56px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+      transition: transform 120ms ease, box-shadow 150ms ease, background 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: var(--accent-dark);
+      border-color: var(--border);
+      box-shadow: none;
+    }
+
+    .btn.secondary:hover:not(:disabled) { background: #eff6ff; }
+
+    .btn[hidden] { display: none; }
+
+    .counter-box[hidden] { display: none; }
+    .counter-box.indicator { flex: 0 1 170px; }
+    .counter-box.pausing { background: #fffbeb; border-color: #fcd34d; }
+    .ind-value { font-size: 1.9rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .session-tag {
+      position: fixed; top: 12px; right: 12px; display: none; align-items: center; gap: 8px;
+      padding: 4px 6px 4px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.08);
+      color: var(--muted); font-weight: 600; font-size: 12px;
+    }
+    .session-tag.show { display: flex; }
+    .session-tag button {
+      font: inherit; border: 0; background: transparent; color: var(--accent-dark);
+      cursor: pointer; padding: 2px 6px; border-radius: 6px;
+    }
+    .session-tag button:hover { background: rgba(37, 99, 235, 0.1); }
+    #login-dialog input {
+      width: 100%; margin-top: 14px; padding: 12px 14px; font: 600 20px/1.2 inherit;
+      border: 1px solid var(--border);
+      border-radius: 10px; outline: none;
+    }
+    #login-dialog input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    #login-error { color: #b91c1c; font-size: 14px; min-height: 1.3em; margin-top: 8px; }
+
+    dialog {
+      width: min(560px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    }
+
+    dialog::backdrop { background: rgba(15, 23, 42, 0.4); }
+
+    dialog h2 {
+      margin: 0 0 10px;
+      font-size: 1.3rem;
+    }
+
+    dialog p {
+      margin: 0;
+      line-height: 1.6;
+      color: #1e293b;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 1.35rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .dialog-actions .btn { min-height: 46px; }
+
+    @media (max-width: 640px) {
+      body { padding: 16px 12px; }
+      .actions { width: 100%; }
+      .actions .btn { flex: 1 1 auto; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-height: 560px) {
+      body { height: auto; overflow: auto; }
+      .app { height: auto; }
+      textarea { min-height: 260px; }
+    }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+  <div class="version-badge" aria-hidden="true">v12</div>
+  <div class="session-tag" id="session-tag">
+    <span>Code: <span id="session-code"></span></span>
+    <button type="button" id="switch-code">Switch</button>
+  </div>
+  <div class="app">
+    <h1>Extensive Writing</h1>
+    <div class="instructions">
+      <ol>
+        <li>Write here</li>
+        <li>Don't worry about grammar or spelling</li>
+        <li>When you are done, press <b>Finish</b>, then <b>Download PDF</b></li>
+      </ol>
+    </div>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+    <div class="writing-area">
+      <textarea
+        id="writer"
+        aria-label="Writing area"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="none"
+        autocomplete="off"
+        inputmode="text"
+        data-gramm="false"
+        data-gramm_editor="false"
+        data-enable-grammarly="false"
+        data-lt-active="false"
+        placeholder="Your thoughts go here..."
+      ></textarea>
+
+      <div class="footer-panel">
+        <div class="counter-box">
+          <span class="counter-label">Words</span>
+          <span id="word-count">0</span>
+          <span class="save-status" id="save-status"></span>
+        </div>
+        <div class="counter-box indicator" id="ind-wpm" hidden>
+          <span class="counter-label">Words/min</span>
+          <span class="ind-value" id="wpm-value">-</span>
+        </div>
+        <div class="counter-box indicator" id="ind-deletions" hidden>
+          <span class="counter-label">Deleted</span>
+          <span class="ind-value" id="deletions-value">0</span>
+        </div>
+        <div class="counter-box indicator" id="ind-pauses" hidden>
+          <span class="counter-label" id="pauses-label">Pauses</span>
+          <span class="ind-value" id="pauses-value">0</span>
+        </div>
+        <div class="actions">
+          <button class="btn" id="finish-session" type="button" disabled>Finish</button>
+          <button class="btn" id="download" type="button" disabled>Download PDF</button>
+          <button class="btn secondary" id="new-session" type="button" hidden>New session</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="login-dialog" aria-labelledby="login-title">
+    <h2 id="login-title">Enter your code</h2>
+    <p>Type the code you were given. Please do not use your name or student number.</p>
+    <input id="login-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="Your code" placeholder="for example: blue-tiger-42" />
+    <div id="login-error" role="alert"></div>
+    <div class="dialog-actions">
+      <button class="btn secondary" id="login-guest" type="button">Continue without a code</button>
+      <button class="btn" id="login-ok" type="button">Start</button>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--muted)">No code? You can still write. Your writing will not be part of the study.</p>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <div class="dialog-actions">
+      <button class="btn secondary" id="confirm-cancel" type="button">Cancel</button>
+      <button class="btn" id="confirm-ok" type="button">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="summary-dialog" aria-labelledby="summary-title">
+    <h2 id="summary-title">Session finished</h2>
+    <div class="stats" id="summary-stats"></div>
+    <p id="summary-text"></p>
+    <div class="dialog-actions">
+      <button class="btn secondary" id="summary-close" type="button">Close</button>
+      <button class="btn" id="summary-download" type="button">Download PDF</button>
+    </div>
+  </dialog>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ===================== Settings: change numbers here =====================
+    const CONFIG = {
+      VERSION: 'v12',
+      PAUSE_MIN_MS: 2000,          // gaps between keystrokes of at least this long are logged as pauses
+      LONG_STOP_MS: 30000,         // "stopped writing" in the student summary
+      AWAY_MIN_MS: 2000,           // leaving the window for less than this is ignored
+      TYPICAL_WPM: 15,             // reference pace used in the feedback
+      PACE_BAND: 0.2,              // within +/-20% of the reference counts as "close to" it
+      FLOW_BAND: 0.2,              // first vs last third of the session: +/-20% counts as "steady"
+      LARGE_DELETION_CHARS: 15,    // single deletions at least this big are listed in the PDF log
+      RESUME_LIMIT_MS: 60 * 60 * 1000, // reopened within 60 min: session continues; later: finished automatically
+      SAVE_DELAY_MS: 800,          // autosave at most this often while typing
+      HEARTBEAT_MS: 5000,          // how often the page records that it is still open
+      STORAGE_KEY: 'extensive-writing:session',
+
+      // ---- Study set-up ----
+      SERVER_URL: 'https://script.google.com/macros/s/AKfycbz8-JOh4MleWwEJqfJi1FzYoAk7jL58bO465ub-vfohol9L6tBVGEx3IVvJsUdCzn40/exec',              // paste your Google Apps Script web app URL (ends in /exec). Empty = test mode, no server.
+      CHECKPOINT_MS: 60000,        // progress is sent to the server about this often while writing
+      GATE_FEEDBACK: true,         // true: the end-of-session summary and the PDF report show only the features switched on for this code
+      TINT_BY_FEATURE: true,       // testing aid: page colour shows the condition (WPM green, deletions yellow, pauses red). Set to false for the real study.
+      WPM_MIN_MS: 15000,           // live words-per-minute shows "-" until this much writing time has passed
+    };
+    // Per-code storage, so two students sharing a browser never see each other's writing
+    let storageKey = CONFIG.STORAGE_KEY;
+    let LAST_SEEN_KEY = storageKey + ':lastSeen';
+    let CODE = '';                                   // this student's code
+    let FEATURES = { wpm: false, deletions: false, pauses: false };
+    let HISTORY = { sessions: 0, words: 0, writingMs: 0 };
+    const show = (k) => !CONFIG.GATE_FEEDBACK || !!FEATURES[k];
+    // ==========================================================================
+
+    const $ = (sel) => document.querySelector(sel);
+    const textarea = $('#writer');
+    const wordCountEl = $('#word-count');
+    const saveStatusEl = $('#save-status');
+    const noticeEl = $('#notice');
+    const finishBtn = $('#finish-session');
+    const downloadBtn = $('#download');
+    const newBtn = $('#new-session');
+    const summaryDialog = $('#summary-dialog');
+    const loginDialog = $('#login-dialog');
+    const loginInput = $('#login-input');
+    const loginError = $('#login-error');
+    const loginOk = $('#login-ok');
+
+    // How each browser edit type is labelled in the log
+    const ACTIONS = {
+      insertText: 'typed',
+      insertLineBreak: 'typed',
+      insertParagraph: 'typed',
+      insertCompositionText: 'typed',
+      insertFromComposition: 'typed',
+      insertReplacementText: 'replacement',
+      insertFromPaste: 'paste',
+      insertFromPasteAsQuotation: 'paste',
+      insertFromYank: 'paste',
+      insertFromDrop: 'drop',
+      deleteContentBackward: 'backspace',
+      deleteContentForward: 'delete',
+      deleteContent: 'delete',
+      deleteWordBackward: 'word_delete',
+      deleteWordForward: 'word_delete',
+      deleteSoftLineBackward: 'line_delete',
+      deleteSoftLineForward: 'line_delete',
+      deleteEntireSoftLine: 'line_delete',
+      deleteHardLineBackward: 'line_delete',
+      deleteHardLineForward: 'line_delete',
+      deleteByCut: 'cut',
+      deleteByDrag: 'drag',
+      historyUndo: 'undo',
+      historyRedo: 'redo',
+    };
+    const DELETE_KINDS = new Set(['backspace', 'delete', 'word_delete', 'line_delete', 'cut', 'drag']);
+    const INSERT_KINDS = new Set(['typed', 'replacement', 'paste', 'drop', 'paste_own']);
+
+    const TAB_ID = Math.random().toString(36).slice(2);
+    const LOADED_AT = Date.now();
+    let S = null;              // the whole session; this is what gets autosaved
+    let lastValue = '';        // text as of the last recorded edit
+    let composing = false;     // inside an IME composition
+    let blocked = false;       // this tab lost control to another tab
+    let windowFocused = document.hasFocus();
+    let pageHidden = document.hidden;
+    let saveTimer = null;
+    let heartbeatTimer = null;
+    let liveTimer = null;       // refreshes the live indicators every second
+    let checkpointTimer = null; // sends progress to the server
+    let syncing = false;
+    let syncFailing = false;
+    let lastSyncSig = '';
+
+    // ----------------------------- utilities -----------------------------
+    const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+    const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+    const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+    const pad = (n) => String(n).padStart(2, '0');
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const timesWord = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+    const fmtNum = (n) => Number(n).toLocaleString('en');
+
+    const fmtClock = (ms) => {
+      const s = Math.max(0, Math.round(ms / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+    };
+
+    const fmtDuration = (ms) => {
+      const s = Math.max(0, Math.round(ms / 1000));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      const parts = [];
+      if (m) parts.push(plural(m, 'minute'));
+      if (sec || !m) parts.push(plural(sec, 'second'));
+      return parts.join(' ');
+    };
+
+    const fmtStamp = (wall, sep = ':') => {
+      const d = new Date(wall);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${sep}${pad(d.getMinutes())}${sep}${pad(d.getSeconds())}`;
+    };
+    const fileStamp = (wall) => fmtStamp(wall, '-').replace(' ', '_');
+    const iso = (wall) => (wall == null ? null : new Date(wall).toISOString());
+
+    const makeId = () => (window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+    const newState = () => ({
+      schema: 1,
+      tool: 'Extensive Writing',
+      toolVersion: CONFIG.VERSION,
+      sessionId: makeId(),
+      participantCode: CODE,
+      features: { ...FEATURES },   // what this student could see during the session
+      finalSynced: false,
+      status: 'idle',              // idle -> active -> finished
+      pageOpenedAt: Date.now(),
+      startedAt: null,             // first keystroke (wall clock ms)
+      endedAt: null,
+      endReason: null,             // 'finish_button' | 'auto_after_close'
+      text: '',
+      events: [],                  // t = ms since first keystroke
+      away: [],                    // { start, end, kind: 'hidden' | 'blur' | 'closed' }
+      pasteSpans: [],              // where pasted text sits in the current text
+      downloads: 0,
+      savedAt: null,
+    });
+
+    // Find exactly what changed between two versions of the text
+    function diffText(prev, cur) {
+      const min = Math.min(prev.length, cur.length);
+      let start = 0;
+      while (start < min && prev.charCodeAt(start) === cur.charCodeAt(start)) start += 1;
+      let endPrev = prev.length;
+      let endCur = cur.length;
+      while (endPrev > start && endCur > start && prev.charCodeAt(endPrev - 1) === cur.charCodeAt(endCur - 1)) {
+        endPrev -= 1;
+        endCur -= 1;
+      }
+      return { pos: start, deleted: prev.slice(start, endPrev), inserted: cur.slice(start, endCur) };
+    }
+
+    // Same, but use the caret to place edits correctly inside repeated letters ("aaa")
+    function locateEdit(prev, cur, caret) {
+      const d = diffText(prev, cur);
+      if (typeof caret === 'number') {
+        const c = caret - d.inserted.length;
+        if (c !== d.pos && c >= 0 && c + d.deleted.length <= prev.length
+          && cur.slice(0, c) === prev.slice(0, c)
+          && cur.slice(c + d.inserted.length) === prev.slice(c + d.deleted.length)) {
+          return { pos: c, deleted: prev.slice(c, c + d.deleted.length), inserted: cur.slice(c, c + d.inserted.length) };
+        }
+      }
+      return d;
+    }
+
+    // Keep track of where pasted text ends up as the text is edited around it
+    function adjustSpans(p, removedLen, insertedLen) {
+      const mapStart = (x) => (x < p ? x : x >= p + removedLen ? x - removedLen + insertedLen : p + insertedLen);
+      const mapEnd = (x) => (x <= p ? x : x > p + removedLen ? x - removedLen + insertedLen : p);
+      S.pasteSpans.forEach((span) => {
+        const start = mapStart(span.start);
+        const end = mapEnd(span.end);
+        span.start = start;
+        span.end = Math.max(start, end);
+      });
+    }
+
+    // ----------------------------- UI helpers -----------------------------
+    const updateCount = () => {
+      wordCountEl.textContent = fmtNum(countWords(textarea.value));
+    };
+
+    function applyFeatures() {
+      $('#ind-wpm').hidden = !FEATURES.wpm;
+      $('#ind-deletions').hidden = !FEATURES.deletions;
+      $('#ind-pauses').hidden = !FEATURES.pauses;
+      $('#pauses-label').textContent = `Pauses (${CONFIG.PAUSE_MIN_MS / 1000} s+)`;
+      // Testing aid: exactly one feature on = tinted page; none or several = normal colour
+      const TINTS = { wpm: '#ccf0d3', deletions: '#fff3b8', pauses: '#fcd3d3' };
+      const on = Object.keys(TINTS).filter((k) => FEATURES[k]);
+      document.documentElement.style.setProperty('--page-bg', CONFIG.TINT_BY_FEATURE && on.length === 1 ? TINTS[on[0]] : '');
+    }
+
+    // Live numbers use the same definitions as the PDF report, so the two always agree.
+    function updateLive() {
+      if (!S || !(FEATURES.wpm || FEATURES.deletions || FEATURES.pauses)) return;
+      const C = CONFIG;
+      let wpm = null;
+      let deleted = 0;
+      let pauses = 0;
+      let pausing = false;
+      if (S.status !== 'idle' && S.startedAt) {
+        const total = Math.max(0, (S.endedAt != null ? S.endedAt : Date.now()) - S.startedAt);
+        let awayMs = 0;
+        S.away.forEach((a) => {
+          const st = Math.min(a.start, total);
+          const en = Math.min(a.end == null ? total : a.end, total);
+          if (en - st >= C.AWAY_MIN_MS) awayMs += en - st;
+        });
+        const writingMs = Math.max(0, total - awayMs);
+        if (writingMs >= C.WPM_MIN_MS) wpm = countWords(textarea.value) / (writingMs / 60000);
+        let last = null;
+        for (const e of S.events) {
+          if (e.kind === 'edit' && e.action !== 'move') deleted += e.deleted.length;
+          if (e.kind === 'edit' || e.kind === 'compose') {
+            if (last !== null && e.t - last >= C.PAUSE_MIN_MS) pauses += 1;
+            last = e.t;
+          }
+        }
+        pausing = S.status === 'active' && !blocked && !pageHidden && windowFocused
+          && last !== null && total - last >= C.PAUSE_MIN_MS;
+      }
+      $('#wpm-value').textContent = wpm === null ? '-' : String(Math.round(wpm));
+      $('#deletions-value').textContent = fmtNum(deleted);
+      $('#pauses-value').textContent = fmtNum(pauses);
+      $('#ind-pauses').classList.toggle('pausing', pausing);
+    }
+
+    const setSaveStatus = (txt) => {
+      saveStatusEl.textContent = txt;
+    };
+
+    const showNotice = (txt, tone = 'info') => {
+      noticeEl.textContent = txt;
+      noticeEl.className = `notice show${tone === 'warn' ? ' warn' : ''}`;
+    };
+
+    const hideNotice = () => {
+      noticeEl.className = 'notice';
+      noticeEl.textContent = '';
+    };
+
+    const disableCheckers = (node) => {
+      node.setAttribute('spellcheck', 'false');
+      node.setAttribute('autocorrect', 'off');
+      node.setAttribute('autocapitalize', 'none');
+      node.setAttribute('autocomplete', 'off');
+      node.setAttribute('data-gramm', 'false');
+      node.setAttribute('data-gramm_editor', 'false');
+      node.setAttribute('data-enable-grammarly', 'false');
+      node.setAttribute('data-lt-active', 'false');
+      node.spellcheck = false;
+    };
+
+    function applyIdle() {
+      textarea.readOnly = false;
+      textarea.classList.remove('locked');
+      textarea.removeAttribute('aria-readonly');
+      finishBtn.hidden = false;
+      finishBtn.disabled = true;
+      downloadBtn.disabled = true;
+      newBtn.hidden = true;
+      setSaveStatus('');
+    }
+
+    function applyActive() {
+      textarea.readOnly = false;
+      textarea.classList.remove('locked');
+      textarea.removeAttribute('aria-readonly');
+      finishBtn.hidden = false;
+      finishBtn.disabled = false;
+      downloadBtn.disabled = true;
+      newBtn.hidden = true;
+    }
+
+    function applyFinished() {
+      textarea.readOnly = true;
+      textarea.classList.add('locked');
+      textarea.setAttribute('aria-readonly', 'true');
+      finishBtn.hidden = true;
+      downloadBtn.disabled = false;
+      newBtn.hidden = false;
+      stopHeartbeat();
+    }
+
+    function confirmDialog({ title, body, ok }) {
+      const dlg = $('#confirm-dialog');
+      if (typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${body}`));
+      return new Promise((resolve) => {
+        $('#confirm-title').textContent = title;
+        $('#confirm-body').textContent = body;
+        const okBtn = $('#confirm-ok');
+        const cancelBtn = $('#confirm-cancel');
+        okBtn.textContent = ok;
+        const done = (value) => {
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          dlg.oncancel = null;
+          if (dlg.open) dlg.close();
+          resolve(value);
+        };
+        okBtn.onclick = () => done(true);
+        cancelBtn.onclick = () => done(false);
+        dlg.oncancel = (e) => { e.preventDefault(); done(false); };
+        dlg.showModal();
+        cancelBtn.focus();
+      });
+    }
+
+    // ----------------------------- autosave -----------------------------
+    function saveNow() {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      if (blocked || !S || S.status === 'idle') return;
+      try {
+        S.savedAt = Date.now();
+        S.savedBy = TAB_ID;
+        localStorage.setItem(storageKey, JSON.stringify(S));
+        localStorage.setItem(LAST_SEEN_KEY, String(S.savedAt));
+        setSaveStatus(syncFailing ? 'Saved ✓ (not synced yet)' : 'Saved ✓');
+      } catch (err) {
+        setSaveStatus('Not saved');
+        showNotice('Autosave is not working in this browser. Please keep this page open until you have downloaded your PDF.', 'warn');
+      }
+    }
+
+    function scheduleSave() {
+      if (blocked || saveTimer) return;
+      saveTimer = setTimeout(saveNow, CONFIG.SAVE_DELAY_MS);
+    }
+
+    function startHeartbeat() {
+      stopHeartbeat();
+      heartbeatTimer = setInterval(() => {
+        if (blocked || !S || S.status !== 'active') return;
+        try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (err) { /* ignore */ }
+      }, CONFIG.HEARTBEAT_MS);
+      liveTimer = setInterval(updateLive, 1000);
+      updateLive();
+      syncNow();
+      scheduleCheckpoint();
+    }
+
+    function stopHeartbeat() {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+      clearInterval(liveTimer);
+      liveTimer = null;
+      clearTimeout(checkpointTimer);
+      checkpointTimer = null;
+    }
+
+    // ----------------------------- server (Google Apps Script) -----------------------------
+    // text/plain keeps this a "simple" request, so the browser does not need CORS pre-flight.
+    async function api(payload, timeoutMs = 15000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(CONFIG.SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal,
+        });
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function checkpointPayload(withText) {
+      const M = computeMetrics(S);
+      const p = {
+        action: 'checkpoint',
+        code: CODE,
+        sessionId: S.sessionId,
+        status: S.status,
+        toolVersion: CONFIG.VERSION,
+        features: S.features || FEATURES,
+        startedAt: iso(S.startedAt),
+        endedAt: iso(S.endedAt),
+        endReason: S.endReason,
+        downloads: S.downloads,
+        words: M.finalWords,
+        characters: M.finalCharacters,
+        totalMs: Math.round(M.totalMs),
+        writingMs: Math.round(M.writingMs),
+        awayMs: Math.round(M.awayMs),
+        awayCount: M.awayCount,
+        wpm: Math.round(M.wpm * 10) / 10,
+        typedChars: M.typedChars,
+        pastedChars: M.pastedChars,
+        pasteCount: M.pasteCount,
+        copyCount: M.copyCount,
+        deletedChars: M.deletedChars,
+        deletionPct: Math.round(M.deletionPct * 10) / 10,
+        undoCount: M.undoCount,
+        pauseCount: M.pauseCount,
+        longStopCount: M.longStopCount,
+      };
+      if (withText) p.text = S.text.slice(0, 45000);
+      return p;
+    }
+
+    async function syncNow() {
+      if (!CONFIG.SERVER_URL || !CODE || !S || S.status === 'idle' || blocked || syncing) return;
+      const sig = `${S.status}|${S.events.length}|${S.away.length}|${S.downloads}`;
+      if (sig === lastSyncSig) return;
+      syncing = true;
+      try {
+        const res = await api(checkpointPayload(true));
+        if (!res || !res.ok) throw new Error((res && res.error) || 'sync_failed');
+        lastSyncSig = sig;
+        syncFailing = false;
+        if (S.status === 'finished' && !S.finalSynced) { S.finalSynced = true; saveNow(); }
+      } catch (err) {
+        syncFailing = true;
+      } finally {
+        syncing = false;
+        if (syncFailing && S && S.status !== 'idle') setSaveStatus('Saved ✓ (not synced yet)');
+      }
+    }
+
+    function scheduleCheckpoint() {
+      clearTimeout(checkpointTimer);
+      checkpointTimer = setTimeout(async () => {
+        await syncNow();
+        if (S && S.status === 'active' && !blocked) scheduleCheckpoint();
+      }, CONFIG.CHECKPOINT_MS * (0.85 + Math.random() * 0.3)); // jitter spreads a class's requests out
+    }
+
+    // After Finish: keep trying until the server has the final version
+    async function syncFinal() {
+      for (let i = 0; i < 6 && CODE && S && S.status === 'finished' && !S.finalSynced && !blocked; i += 1) {
+        if (i) await new Promise((r) => setTimeout(r, 4000 * i));
+        while (syncing) await new Promise((r) => setTimeout(r, 300));
+        await syncNow();
+      }
+    }
+
+    // Last-gasp send when the tab closes (no text, to stay under the beacon size limit)
+    function sendBeaconCheckpoint() {
+      if (!CONFIG.SERVER_URL || !CODE || blocked || !S || S.status !== 'active' || !navigator.sendBeacon) return;
+      try {
+        navigator.sendBeacon(CONFIG.SERVER_URL, new Blob([JSON.stringify(checkpointPayload(false))], { type: 'text/plain;charset=utf-8' }));
+      } catch (err) { /* ignore */ }
+    }
+
+    // If the page is opened in a second tab, only one tab keeps writing.
+    function blockTab() {
+      if (blocked) return;
+      blocked = true;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      stopHeartbeat();
+      textarea.readOnly = true;
+      textarea.classList.add('locked');
+      finishBtn.disabled = true;
+      downloadBtn.disabled = true;
+      newBtn.hidden = true;
+      setSaveStatus('');
+      showNotice('This writing page has been opened in another tab or window. Please continue there and close this tab.', 'warn');
+    }
+
+    // Saves made before this page loaded (e.g. the last save of the page being reloaded) are ignored.
+    window.addEventListener('storage', (e) => {
+      if (e.key !== storageKey || blocked) return;
+      if (e.newValue === null) { blockTab(); return; }
+      try {
+        const other = JSON.parse(e.newValue);
+        if (other && other.savedBy !== TAB_ID && other.savedAt > LOADED_AT) blockTab();
+      } catch (err) { /* ignore */ }
+    });
+
+    // ----------------------------- session -----------------------------
+    function startSession(now) {
+      S.status = 'active';
+      S.startedAt = now;
+      applyActive();
+      startHeartbeat();
+    }
+
+    const openAway = () => {
+      const last = S.away[S.away.length - 1];
+      return last && last.end === null ? last : null;
+    };
+
+    // Typing proves the student is here, even if a focus event was missed
+    function markPresent(now) {
+      windowFocused = true;
+      pageHidden = document.hidden;
+      const cur = openAway();
+      if (cur) cur.end = Math.max(cur.start, now - S.startedAt);
+    }
+
+    function updateAway() {
+      if (blocked || !S || S.status !== 'active') return;
+      const t = Date.now() - S.startedAt;
+      const isAway = pageHidden || !windowFocused;
+      const cur = openAway();
+      if (isAway && !cur) {
+        S.away.push({ start: t, end: null, kind: pageHidden ? 'hidden' : 'blur' });
+        scheduleSave();
+      } else if (isAway && cur) {
+        if (pageHidden) cur.kind = 'hidden';
+      } else if (!isAway && cur) {
+        cur.end = t;
+        scheduleSave();
+      }
+    }
+
+    function noteComposition(now) {
+      if (S.status === 'idle') startSession(now);
+      markPresent(now);
+      S.events.push({ t: now - S.startedAt, kind: 'compose' });
+      scheduleSave();
+    }
+
+    function applyChange(action, inputType, now) {
+      const cur = textarea.value;
+      const prev = lastValue;
+      if (cur === prev) return;
+      const d = locateEdit(prev, cur, textarea.selectionEnd);
+
+      if (S.status === 'idle') {
+        if (!d.inserted) { lastValue = cur; return; }
+        startSession(now);
+      }
+      markPresent(now);
+      const t = now - S.startedAt;
+
+      // Dragging text to a new place inside the box is a move, not a delete + paste
+      if (action === 'drop') {
+        const lastEdit = [...S.events].reverse().find((e) => e.kind === 'edit');
+        if (lastEdit && lastEdit.action === 'drag' && lastEdit.deleted === d.inserted && t - lastEdit.t < 3000) {
+          lastEdit.action = 'move';
+          action = 'move';
+        }
+      }
+      // Pasting text that was cut from this box is a move; pasting text copied from this box is "paste_own".
+      // Only text from somewhere else counts as a paste.
+      if (action === 'paste' && d.inserted) {
+        const cutEdit = [...S.events].reverse().find((e) => e.kind === 'edit' && e.action === 'cut' && e.deleted === d.inserted);
+        if (cutEdit) {
+          cutEdit.action = 'move';
+          action = 'move';
+        } else if (S.events.some((e) => (e.kind === 'copy' && e.text === d.inserted)
+          || (e.kind === 'edit' && e.action === 'move' && e.deleted === d.inserted))) {
+          action = 'paste_own';
+        }
+      }
+
+      adjustSpans(d.pos, d.deleted.length, d.inserted.length);
+      if ((action === 'paste' || action === 'drop') && d.inserted) {
+        S.pasteSpans.push({ t, start: d.pos, end: d.pos + d.inserted.length, text: d.inserted });
+      }
+
+      S.events.push({
+        t,
+        kind: 'edit',
+        action,
+        inputType,
+        pos: d.pos,
+        inserted: d.inserted,
+        deleted: d.deleted,
+        length: cur.length,
+        words: countWords(cur),
+      });
+      lastValue = cur;
+      S.text = cur;
+      scheduleSave();
+    }
+
+    function onInput(e) {
+      updateCount();
+      if (blocked || S.status === 'finished') return;
+      const now = Date.now();
+      if (composing || e.isComposing || e.inputType === 'deleteCompositionText') {
+        noteComposition(now);
+        updateLive();
+        return;
+      }
+      applyChange(ACTIONS[e.inputType] || 'other', e.inputType || 'unknown', now);
+      updateLive();
+    }
+
+    function finishSession(reason, when) {
+      if (S.status !== 'active') return;
+      if (textarea.value !== lastValue) applyChange('typed', 'finish_commit', when);
+      const cur = openAway();
+      if (cur) cur.end = Math.max(cur.start, when - S.startedAt);
+      S.status = 'finished';
+      S.endedAt = when;
+      S.endReason = reason;
+      saveNow();
+      applyFinished();
+      hideNotice();
+      textarea.blur();
+      showSummary();
+      updateLive();
+      syncFinal();
+    }
+
+    // ----------------------------- metrics -----------------------------
+    function computeMetrics(st) {
+      const C = CONFIG;
+      const endWall = st.endedAt != null ? st.endedAt : Date.now();
+      const totalMs = Math.max(0, endWall - st.startedAt);
+      const edits = st.events.filter((e) => e.kind === 'edit');
+      const activity = st.events
+        .filter((e) => e.kind === 'edit' || e.kind === 'compose')
+        .map((e) => e.t)
+        .sort((a, b) => a - b);
+
+      // Time away from the writing window
+      const awayEpisodes = st.away.map((a) => {
+        const start = Math.max(0, Math.min(a.start, totalMs));
+        const end = Math.max(start, Math.min(a.end == null ? totalMs : a.end, totalMs));
+        return { start, end, durationMs: end - start, kind: a.kind, counted: end - start >= C.AWAY_MIN_MS };
+      });
+      const away = awayEpisodes.filter((a) => a.counted);
+      const awayMs = sum(away.map((a) => a.durationMs));
+      const writingMs = Math.max(0, totalMs - awayMs);
+      const awayBetween = (a, b) => sum(away.map((x) => overlap(a, b, x.start, x.end)));
+
+      // Characters and editing actions
+      const deletionActions = {
+        backspace: 0, delete: 0, word_delete: 0, line_delete: 0, cut: 0,
+        drag: 0, overwrite: 0, undo: 0, redo: 0, other: 0,
+      };
+      let typedChars = 0;
+      let pastedChars = 0;
+      let otherInsertedChars = 0;
+      let deletedChars = 0;
+      let undoCount = 0;
+      let redoCount = 0;
+      let replacementCount = 0;
+      let moveEvents = 0;
+      let ownPasteCount = 0;
+      const notableEdits = [];
+
+      edits.forEach((e) => {
+        const ins = e.inserted.length;
+        const del = e.deleted.length;
+        if (e.action === 'move') {
+          moveEvents += 1;
+          if (ins) notableEdits.push({ t: e.t, kind: 'move', removed: 0, restored: ins });
+          return;
+        }
+        if (e.action === 'typed') typedChars += ins;
+        else if (e.action === 'replacement') { typedChars += ins; replacementCount += 1; }
+        else if (e.action === 'paste' || e.action === 'drop') pastedChars += ins;
+        else otherInsertedChars += ins;
+        if (e.action === 'paste_own') {
+          ownPasteCount += 1;
+          notableEdits.push({ t: e.t, kind: 'paste_own', removed: 0, restored: ins });
+        }
+
+        let kind = null;
+        if (del) {
+          deletedChars += del;
+          if (DELETE_KINDS.has(e.action) || e.action === 'undo' || e.action === 'redo') kind = e.action;
+          else if (INSERT_KINDS.has(e.action)) kind = 'overwrite';
+          else kind = 'other';
+          deletionActions[kind] += 1;
+        }
+        if (e.action === 'undo' || e.action === 'redo') {
+          if (e.action === 'undo') undoCount += 1; else redoCount += 1;
+          notableEdits.push({ t: e.t, kind: e.action, removed: del, restored: ins });
+        } else if (del && (kind === 'cut' || kind === 'line_delete' || del >= C.LARGE_DELETION_CHARS)) {
+          notableEdits.push({ t: e.t, kind, removed: del });
+        }
+      });
+      const producedChars = typedChars + pastedChars + otherInsertedChars;
+      const deletionPct = producedChars ? (deletedChars / producedChars) * 100 : 0;
+
+      // Pauses (gaps between keystrokes)
+      const pauses = [];
+      for (let i = 1; i < activity.length; i += 1) {
+        const a = activity[i - 1];
+        const b = activity[i];
+        if (b - a >= C.PAUSE_MIN_MS) pauses.push({ start: a, end: b, durationMs: b - a, awayMs: awayBetween(a, b) });
+      }
+      const longStops = pauses.filter((p) => p.durationMs >= C.LONG_STOP_MS);
+      const longestStop = longStops.reduce((m, p) => (!m || p.durationMs > m.durationMs ? p : m), null);
+      const lastActivity = activity.length ? activity[activity.length - 1] : 0;
+
+      // Words over time
+      const series = [{ t: 0, w: 0 }].concat(edits.map((e) => ({ t: e.t, w: e.words })));
+      const wordsAt = (time) => {
+        let w = 0;
+        for (let i = 0; i < series.length; i += 1) {
+          if (series[i].t <= time) w = series[i].w; else break;
+        }
+        return w;
+      };
+      const finalWords = countWords(st.text);
+      const maxWords = series.reduce((m, p) => Math.max(m, p.w), finalWords);
+      const wpm = writingMs >= 1000 ? finalWords / (writingMs / 60000) : 0;
+      const paceBand = wpm < C.TYPICAL_WPM * (1 - C.PACE_BAND) ? 'below'
+        : wpm > C.TYPICAL_WPM * (1 + C.PACE_BAND) ? 'above' : 'close';
+
+      // First third vs last third of the session
+      let flow = null;
+      if (totalMs >= 3 * 60000) {
+        const third = totalMs / 3;
+        const first = wordsAt(third);
+        const last = wordsAt(totalMs) - wordsAt(2 * third);
+        if (first > 0 || last > 0) {
+          const ratio = first > 0 ? last / first : Infinity;
+          flow = ratio > 1 + C.FLOW_BAND ? 'faster_later' : ratio < 1 - C.FLOW_BAND ? 'slower_later' : 'steady';
+        }
+      }
+
+      // Minute by minute
+      const minuteCount = Math.max(1, Math.ceil(totalMs / 60000));
+      const minutes = Array.from({ length: minuteCount }, (_, i) => ({
+        minute: i + 1, typedChars: 0, pastedChars: 0, deletedChars: 0, wordsAtEnd: 0, awayMs: 0,
+      }));
+      edits.forEach((e) => {
+        if (e.action === 'move') return;
+        const m = minutes[Math.min(minuteCount - 1, Math.max(0, Math.floor(e.t / 60000)))];
+        if (e.action === 'typed' || e.action === 'replacement') m.typedChars += e.inserted.length;
+        else if (e.action === 'paste' || e.action === 'drop') m.pastedChars += e.inserted.length;
+        m.deletedChars += e.deleted.length;
+      });
+      minutes.forEach((m, i) => {
+        const a = i * 60000;
+        const b = Math.min((i + 1) * 60000, totalMs);
+        m.wordsAtEnd = wordsAt(b);
+        m.awayMs = awayBetween(a, b);
+      });
+
+      const pastes = st.pasteSpans.map((p) => ({
+        t: p.t,
+        chars: p.text.length,
+        words: countWords(p.text),
+        text: p.text,
+        start: p.start,
+        end: p.end,
+        stillInText: p.end > p.start,
+      }));
+
+      return {
+        totalMs,
+        awayMs,
+        awayCount: away.length,
+        awayClosedCount: away.filter((a) => a.kind === 'closed').length,
+        writingMs,
+        finalWords,
+        finalCharacters: st.text.length,
+        wpm,
+        paceBand,
+        flow,
+        typedChars,
+        pastedChars,
+        otherInsertedChars,
+        producedChars,
+        deletedChars,
+        deletionPct,
+        deletionActions,
+        deletionActionsTotal: sum(Object.values(deletionActions)),
+        undoCount,
+        redoCount,
+        replacementCount,
+        moveCount: Math.floor(moveEvents / 2),
+        ownPasteCount,
+        pasteCount: pastes.length,
+        pastedWords: sum(pastes.map((p) => p.words)),
+        copyCount: st.events.filter((e) => e.kind === 'copy').length,
+        pauseCount: pauses.length,
+        pauseTotalMs: sum(pauses.map((p) => p.durationMs)),
+        longStopCount: longStops.length,
+        longestStopMs: longestStop ? longestStop.durationMs : 0,
+        afterLastEditMs: Math.max(0, totalMs - lastActivity),
+        timeBeforeFirstKeystrokeMs: Math.max(0, st.startedAt - st.pageOpenedAt),
+        maxWords,
+        // detail lists
+        pauses,
+        longStops,
+        longestStop,
+        awayEpisodes,
+        notableEdits,
+        pastes,
+        minutes,
+        series,
+        wordsAt,
+      };
+    }
+
+    // Student-facing feedback, written from the numbers
+    function summaryText(st, M, pasteWhere) {
+      const C = CONFIG;
+      const out = [];
+      if (st.endReason === 'auto_after_close') {
+        out.push('This session was finished automatically because the page was closed for a long time.');
+      }
+      const mins = Math.round(M.totalMs / 60000);
+      const timeTxt = M.totalMs < 60000 ? fmtDuration(M.totalMs) : plural(mins, 'minute');
+      out.push(`You wrote for about ${timeTxt} and finished with ${plural(M.finalWords, 'word')}.`);
+
+      if (show('wpm')) {
+        const wpmTxt = M.wpm < 1 ? 'less than 1' : String(Math.round(M.wpm));
+        out.push(`That is about ${wpmTxt} words per minute${M.awayMs ? ', not counting the time you were away from the writing window' : ''}.`);
+        const band = { close: 'close to this', above: 'above this', below: 'below this' }[M.paceBand];
+        out.push(`Many students writing in English write around ${C.TYPICAL_WPM} words per minute, so your pace was ${band}.`);
+
+        if (M.flow === 'steady') out.push('Your pace was fairly steady from beginning to end.');
+        if (M.flow === 'faster_later') out.push('You wrote faster towards the end than at the beginning.');
+        if (M.flow === 'slower_later') out.push('You wrote faster at the beginning than towards the end.');
+      }
+
+      if (show('pauses')) {
+        const stopLabel = fmtDuration(C.LONG_STOP_MS);
+        if (!M.longStopCount) {
+          out.push(`You never stopped writing for ${stopLabel} or more.`);
+        } else {
+          const L = M.longestStop;
+          const when = L.start < 60000 ? 'near the start' : `about ${plural(Math.round(L.start / 60000), 'minute')} in`;
+          out.push(`You stopped writing for ${stopLabel} or more ${timesWord(M.longStopCount)}. The longest stop was ${fmtDuration(L.durationMs)}, ${when}.`);
+        }
+      }
+
+      if (!M.awayCount) {
+        out.push('You stayed in the writing window the whole time.');
+      } else {
+        out.push(`You left the writing window ${timesWord(M.awayCount)}, for ${fmtDuration(M.awayMs)} in total.${M.awayClosedCount ? ' This includes time when the page was closed.' : ''}`);
+      }
+
+      if (show('deletions')) {
+        if (!M.deletedChars) {
+          out.push('You did not delete anything.');
+        } else {
+          const pct = M.deletionPct < 1 ? 'less than 1%' : `about ${Math.round(M.deletionPct)}%`;
+          out.push(`You deleted ${pct} of what you wrote.`);
+        }
+      }
+
+      if (M.pasteCount) {
+        out.push(`You pasted text ${timesWord(M.pasteCount)} (about ${plural(M.pastedWords, 'word')}).${pasteWhere ? ` ${pasteWhere}` : ''}`);
+      }
+
+      out.push('Every writing session looks different. This record shows what happened during this writing activity.');
+      return out.join(' ');
+    }
+
+    function showSummary() {
+      const M = computeMetrics(S);
+      const stats = [
+        [fmtNum(M.finalWords), 'words', null],
+        [fmtClock(M.totalMs), 'minutes:seconds', null],
+        [M.wpm < 1 ? '<1' : String(Math.round(M.wpm)), 'words per minute', 'wpm'],
+        [String(M.longStopCount), `stops of ${CONFIG.LONG_STOP_MS / 1000} s or more`, 'pauses'],
+        [String(M.awayCount), 'times away', null],
+        [M.deletedChars && M.deletionPct < 1 ? '<1%' : `${Math.round(M.deletionPct)}%`, 'deleted', 'deletions'],
+      ].filter((r) => !r[2] || show(r[2]));
+      const box = $('#summary-stats');
+      box.textContent = '';
+      stats.forEach(([value, label]) => {
+        const div = document.createElement('div');
+        div.className = 'stat';
+        const b = document.createElement('b');
+        b.textContent = value;
+        const span = document.createElement('span');
+        span.textContent = label;
+        div.append(b, span);
+        box.append(div);
+      });
+      $('#summary-text').textContent = summaryText(S, M, '');
+      if (typeof summaryDialog.showModal === 'function') {
+        if (!summaryDialog.open) summaryDialog.showModal();
+      }
+    }
+
+    // ----------------------------- full data export -----------------------------
+    function exportData(st, M, summary) {
+      const metrics = {};
+      [
+        'totalMs', 'awayMs', 'awayCount', 'writingMs', 'finalWords', 'finalCharacters', 'wpm', 'paceBand', 'flow',
+        'typedChars', 'pastedChars', 'otherInsertedChars', 'producedChars', 'deletedChars', 'deletionPct',
+        'deletionActions', 'deletionActionsTotal', 'undoCount', 'redoCount', 'replacementCount', 'moveCount',
+        'ownPasteCount', 'pasteCount', 'pastedWords', 'copyCount', 'pauseCount', 'pauseTotalMs', 'longStopCount', 'longestStopMs',
+        'afterLastEditMs', 'timeBeforeFirstKeystrokeMs',
+      ].forEach((k) => { metrics[k] = M[k]; });
+      return {
+        tool: 'Extensive Writing',
+        toolVersion: CONFIG.VERSION,
+        schema: 1,
+        sessionId: st.sessionId,
+        participantCode: st.participantCode || CODE || null,
+        features: st.features || FEATURES,
+        feedbackGated: CONFIG.GATE_FEEDBACK,
+        pageOpened: iso(st.pageOpenedAt),
+        started: iso(st.startedAt),
+        ended: iso(st.endedAt),
+        endReason: st.endReason,
+        timezoneOffsetMinutes: new Date(st.startedAt).getTimezoneOffset(),
+        settings: {
+          pauseMinMs: CONFIG.PAUSE_MIN_MS,
+          longStopMs: CONFIG.LONG_STOP_MS,
+          awayMinMs: CONFIG.AWAY_MIN_MS,
+          typicalWpm: CONFIG.TYPICAL_WPM,
+          paceBand: CONFIG.PACE_BAND,
+          flowBand: CONFIG.FLOW_BAND,
+          resumeLimitMs: CONFIG.RESUME_LIMIT_MS,
+        },
+        environment: {
+          userAgent: navigator.userAgent,
+          language: navigator.language,
+          screen: `${screen.width}x${screen.height}`,
+          window: `${window.innerWidth}x${window.innerHeight}`,
+        },
+        downloadsBeforeThisOne: st.downloads,
+        definitions: {
+          times: 'All t/start/end values are milliseconds since the first keystroke.',
+          totalMs: 'First keystroke to pressing Finish.',
+          awayMs: 'Time the page was hidden, another window was in front, or the page was closed (episodes of at least awayMinMs).',
+          writingMs: 'totalMs minus awayMs.',
+          wpm: 'Words in the final text divided by writingMs in minutes.',
+          deletionPct: 'deletedChars as a percentage of all characters added (typed + pasted + other).',
+          pauses: 'Gaps of at least pauseMinMs between keystrokes; awayMs is the part of the gap spent away.',
+          longStops: 'Pauses of at least longStopMs.',
+          eventActions: 'typed, replacement (autocorrect/suggestion), paste (text from outside the box), paste_own (text copied from the box), drop, backspace, delete, word_delete, line_delete, cut, drag, move (cut-and-paste or drag inside the box; both halves are labelled move), undo, redo, other. Typing over a selection is an insertion whose "deleted" field is not empty.',
+          compose: 'Keystrokes inside an input-method (IME) composition; the committed text is logged as a typed edit.',
+        },
+        metrics,
+        summaryText: summary,
+        longStops: M.longStops,
+        pauses: M.pauses,
+        awayEpisodes: M.awayEpisodes,
+        pastes: M.pastes,
+        minutes: M.minutes,
+        finalText: st.text,
+        events: st.events,
+      };
+    }
+
+    // ----------------------------- PDF -----------------------------
+    function layoutText(doc, text, width) {
+      const lines = [];
+      let offset = 0;
+      text.split('\n').forEach((raw) => {
+        if (raw === '') {
+          lines.push({ text: '', start: offset, end: offset });
+        } else {
+          let cursor = 0;
+          doc.splitTextToSize(raw, width).forEach((seg) => {
+            let at = raw.indexOf(seg, cursor);
+            if (at < 0) at = cursor;
+            lines.push({ text: seg, start: offset + at, end: offset + at + seg.length });
+            cursor = at + seg.length;
+          });
+        }
+        offset += raw.length + 1;
+      });
+      return lines;
+    }
+
+    async function buildPdf(st, M) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+      const PW = doc.internal.pageSize.getWidth();
+      const PH = doc.internal.pageSize.getHeight();
+      const MG = 48;
+      const CW = PW - MG * 2;
+      const BOTTOM = PH - MG;
+      const canAttach = !!(window.PDFLib && window.PDFLib.PDFDocument);
+      let y = MG;
+
+      const ink = () => doc.setTextColor(15, 23, 42);
+      const grey = () => doc.setTextColor(100, 116, 139);
+      const body = (size = 11) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(size); ink(); };
+      const newPage = () => { doc.addPage(); y = MG; };
+      const need = (h) => { if (y + h > BOTTOM) newPage(); };
+      const title = (txt) => {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(18); ink();
+        doc.text(txt, MG, y + 14);
+        y += 32;
+        body();
+      };
+      const heading = (txt) => {
+        need(44);
+        y += 6;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); ink();
+        doc.text(txt, MG, y + 10);
+        y += 22;
+        body();
+      };
+      const para = (txt, size = 11, lh = 16) => {
+        body(size);
+        doc.splitTextToSize(txt, CW).forEach((line) => {
+          need(lh);
+          doc.text(line, MG, y + size * 0.85);
+          y += lh;
+        });
+      };
+      const fit = (txt, width) => {
+        if (doc.getTextWidth(txt) <= width) return txt;
+        let s = txt;
+        while (s.length > 1 && doc.getTextWidth(`${s}...`) > width) s = s.slice(0, -1);
+        return `${s}...`;
+      };
+      const table = (cols, rows) => {
+        const rowH = 15;
+        const head = () => {
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); grey();
+          let x = MG;
+          cols.forEach((c) => {
+            if (c.align === 'right') doc.text(c.title, x + c.w - 6, y + 10, { align: 'right' });
+            else doc.text(c.title, x, y + 10);
+            x += c.w;
+          });
+          y += 14;
+          doc.setDrawColor(203, 213, 225); doc.setLineWidth(0.6);
+          doc.line(MG, y, MG + CW, y);
+          y += 4;
+          doc.setFont('helvetica', 'normal'); ink();
+        };
+        need(rowH * 3);
+        head();
+        rows.forEach((r) => {
+          if (y + rowH > BOTTOM) { newPage(); head(); }
+          doc.setFontSize(9.5);
+          let x = MG;
+          cols.forEach((c, i) => {
+            const txt = fit(String(r[i]), c.w - 10);
+            if (c.align === 'right') doc.text(txt, x + c.w - 6, y + 10, { align: 'right' });
+            else doc.text(txt, x, y + 10);
+            x += c.w;
+          });
+          y += rowH;
+        });
+        y += 6;
+      };
+
+      doc.setProperties({
+        title: `Extensive Writing ${fmtStamp(st.startedAt)}`,
+        subject: 'Extensive Writing session record',
+        creator: `Extensive Writing ${CONFIG.VERSION}`,
+        keywords: `${CODE || 'no-code'} ${st.sessionId}`,
+      });
+
+      // ---- Page 1: the writing ----
+      title('Extensive Writing');
+      body(10); grey();
+      doc.text(`Code: ${CODE || 'none'}   |   Session started ${fmtStamp(st.startedAt)}   |   Words: ${M.finalWords}`, MG, y + 4);
+      y += 22;
+      body(12);
+      const textLines = layoutText(doc, st.text, CW - 30);
+      const LH = 18;
+      textLines.forEach((ln, i) => {
+        need(LH);
+        doc.setFontSize(9); doc.setTextColor(140, 148, 160);
+        doc.text(String(i + 1), MG + 22, y + 12, { align: 'right' });
+        doc.setFontSize(12); doc.setTextColor(0, 0, 0);
+        doc.text(ln.text, MG + 30, y + 12);
+        y += LH;
+      });
+
+      // Where pasted text sits in the printed text
+      const lineOf = (pos) => {
+        for (let i = 0; i < textLines.length; i += 1) {
+          const ln = textLines[i];
+          if (pos < ln.end || (ln.start === ln.end && pos === ln.start)) return i + 1;
+        }
+        return textLines.length;
+      };
+      const pasteLines = (p) => {
+        if (!p.stillInText) return 'later deleted';
+        const a = lineOf(p.start);
+        const b = lineOf(Math.max(p.start, p.end - 1));
+        return a === b ? `line ${a}` : `lines ${a}-${b}`;
+      };
+      const kept = M.pastes.filter((p) => p.stillInText);
+      let pasteWhere = '';
+      if (M.pasteCount) {
+        pasteWhere = kept.length
+          ? `Pasted text appears on ${kept.map(pasteLines).join(', ')} of your writing.`
+          : 'The pasted text was later deleted.';
+      }
+
+      // ---- Session report ----
+      newPage();
+      title('Session Report');
+      const summary = summaryText(st, M, pasteWhere);
+      para(summary);
+      y += 6;
+
+      heading('Key numbers');
+      const da = M.deletionActions;
+      const daParts = [
+        `backspace ${da.backspace}`, `delete key ${da.delete}`, `whole word ${da.word_delete}`,
+        `whole line ${da.line_delete}`, `cut ${da.cut}`, `typed over a selection ${da.overwrite}`,
+        `undo ${da.undo}`,
+      ];
+      if (da.redo) daParts.push(`redo ${da.redo}`);
+      if (da.drag) daParts.push(`dragged out ${da.drag}`);
+      if (da.other) daParts.push(`other ${da.other}`);
+      const pauseAvg = M.pauseCount ? M.pauseTotalMs / M.pauseCount / 1000 : 0;
+      const rows = [
+        ['Session started', fmtStamp(st.startedAt)],
+        ['Session finished', `${fmtStamp(st.endedAt)}${st.endReason === 'auto_after_close' ? ' (finished automatically)' : ''}`],
+        ['Total time', fmtClock(M.totalMs)],
+        ['Time away from the writing window', `${fmtClock(M.awayMs)} (${timesWord(M.awayCount).replace('once', '1 time').replace('twice', '2 times')})`],
+        ['Writing time (total minus time away)', fmtClock(M.writingMs)],
+        ['Words in final text', fmtNum(M.finalWords)],
+        ['Words per minute (writing time)', M.wpm.toFixed(1), 'wpm'],
+        ['Characters typed', fmtNum(M.typedChars)],
+        ['Characters pasted', `${fmtNum(M.pastedChars)} (${plural(M.pasteCount, 'paste')})`],
+        ['Characters deleted', `${fmtNum(M.deletedChars)} (${M.deletionPct.toFixed(1)}% of all text added)`, 'deletions'],
+        ['Deletion actions', `${M.deletionActionsTotal}: ${daParts.join(', ')}`, 'deletions'],
+        ['Undo / redo used', `${M.undoCount} / ${M.redoCount}`, 'deletions'],
+        [`Pauses of ${CONFIG.PAUSE_MIN_MS / 1000} s or more`, `${M.pauseCount} (total ${fmtClock(M.pauseTotalMs)}, average ${pauseAvg.toFixed(1)} s)`, 'pauses'],
+        [`Stops of ${CONFIG.LONG_STOP_MS / 1000} s or more`, M.longStopCount ? `${M.longStopCount} (longest ${fmtClock(M.longestStopMs)})` : '0', 'pauses'],
+        ['Time from last keystroke to Finish', fmtClock(M.afterLastEditMs), 'pauses'],
+        ['Text copied from the writing box', plural(M.copyCount, 'time')],
+      ];
+      if (M.replacementCount) rows.push(['Autocorrect / suggestion replacements', String(M.replacementCount)]);
+      if (M.moveCount) rows.push(['Text moved (cut and paste, or drag)', plural(M.moveCount, 'time')]);
+      if (M.ownPasteCount) rows.push(['Own text pasted again', plural(M.ownPasteCount, 'time')]);
+      rows.push(['Tool version', CONFIG.VERSION]);
+      rows.filter((r) => !r[2] || show(r[2])).forEach(([label, value]) => {
+        body(10.5);
+        const valueLines = doc.splitTextToSize(value, CW - 220);
+        need(15 * valueLines.length);
+        grey(); doc.text(label, MG, y + 10);
+        ink(); doc.text(valueLines, MG + 220, y + 10);
+        y += 15 * valueLines.length;
+      });
+
+      // ---- Timeline ----
+      newPage();
+      title('Writing Timeline');
+      para(`The blue line shows how many words were in your text.${show('pauses') ? ` Yellow areas are stops of ${CONFIG.LONG_STOP_MS / 1000} seconds or more.` : ''} Orange areas are times away from the writing window. Grey dots are pastes.`, 10, 14);
+      y += 14;
+      const gx = MG + 34;
+      const gw = CW - 40;
+      const gy = y;
+      const gh = 250;
+      const T = Math.max(M.totalMs, 1000);
+      const niceStep = (raw) => {
+        const p = Math.pow(10, Math.floor(Math.log10(raw)));
+        const f = raw / p;
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+      };
+      const yStep = Math.max(1, niceStep(Math.max(5, M.maxWords) / 5));
+      const yMax = Math.max(yStep, Math.ceil(Math.max(5, M.maxWords) / yStep) * yStep);
+      const X = (t) => gx + (Math.min(Math.max(t, 0), T) / T) * gw;
+      const Y = (w) => gy + gh - (w / yMax) * gh;
+
+      doc.setFillColor(254, 240, 138);
+      if (show('pauses')) M.longStops.forEach((p) => doc.rect(X(p.start), gy, Math.max(X(p.end) - X(p.start), 0.8), gh, 'F'));
+      doc.setFillColor(253, 186, 116);
+      M.awayEpisodes.filter((a) => a.counted).forEach((a) => doc.rect(X(a.start), gy, Math.max(X(a.end) - X(a.start), 0.8), gh, 'F'));
+
+      doc.setFontSize(9); grey();
+      doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.5);
+      for (let v = 0; v <= yMax + 1e-9; v += yStep) {
+        doc.line(gx, Y(v), gx + gw, Y(v));
+        doc.text(String(Math.round(v)), gx - 6, Y(v) + 3, { align: 'right' });
+      }
+      const totalMin = T / 60000;
+      const xStep = [1, 2, 5, 10, 15, 20, 30, 60].find((s) => totalMin / s <= 12) || 60;
+      for (let m = 0; m <= totalMin + 1e-9; m += xStep) {
+        doc.setDrawColor(100, 116, 139);
+        doc.line(X(m * 60000), gy + gh, X(m * 60000), gy + gh + 4);
+        doc.text(String(m), X(m * 60000), gy + gh + 14, { align: 'center' });
+      }
+      doc.text('minutes', gx + gw, gy + gh + 28, { align: 'right' });
+      doc.text('words', gx - 30, gy - 6);
+      doc.setDrawColor(15, 23, 42); doc.setLineWidth(1);
+      doc.line(gx, gy, gx, gy + gh);
+      doc.line(gx, gy + gh, gx + gw, gy + gh);
+
+      // keep the last point per horizontal step so long sessions stay light
+      const pts = [];
+      M.series.forEach((p) => {
+        const col = Math.round(X(p.t) * 2);
+        if (pts.length && pts[pts.length - 1].col === col) pts[pts.length - 1] = { ...p, col };
+        else pts.push({ ...p, col });
+      });
+      pts.push({ t: T, w: M.finalWords, col: -1 });
+      doc.setDrawColor(37, 99, 235); doc.setLineWidth(1.8);
+      for (let i = 1; i < pts.length; i += 1) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        doc.line(X(a.t), Y(a.w), X(b.t), Y(a.w));
+        if (a.w !== b.w) doc.line(X(b.t), Y(a.w), X(b.t), Y(b.w));
+      }
+      doc.setFillColor(75, 85, 99);
+      M.pastes.forEach((p) => doc.circle(X(p.t), Y(M.wordsAt(p.t)), 3, 'F'));
+
+      // legend
+      let ly = gy + gh + 46;
+      body(9.5);
+      doc.setDrawColor(37, 99, 235); doc.setLineWidth(1.8);
+      doc.line(gx, ly - 3, gx + 20, ly - 3);
+      doc.text('Words in your text', gx + 26, ly);
+      let lx = gx + 130;
+      if (show('pauses')) {
+        doc.setFillColor(254, 240, 138); doc.rect(lx, ly - 8, 14, 10, 'F');
+        doc.text(`Stop of ${CONFIG.LONG_STOP_MS / 1000} s or more`, lx + 20, ly);
+        lx += 135;
+      }
+      doc.setFillColor(253, 186, 116); doc.rect(lx, ly - 8, 14, 10, 'F');
+      doc.text('Away from the window', lx + 20, ly);
+      lx += 135;
+      doc.setFillColor(75, 85, 99); doc.circle(lx, ly - 3, 3, 'F');
+      doc.text('Paste', lx + 8, ly);
+      y = ly + 20;
+
+      // ---- Session log ----
+      newPage();
+      title('Session Log');
+      para('Times are minutes:seconds from the first keystroke.', 10, 14);
+      y += 4;
+
+      const kindLabel = { hidden: 'switched tab or minimised', blur: 'another window or app in front', closed: 'page closed or reloaded' };
+      const editLabel = {
+        cut: 'Cut', line_delete: 'Deleted a whole line', backspace: 'Deleted a selection', delete: 'Deleted a selection',
+        word_delete: 'Deleted words', overwrite: 'Typed over a selection', drag: 'Dragged text out', other: 'Deleted text',
+      };
+      const events = [];
+      if (show('pauses')) M.longStops.forEach((p) => events.push([p.start, 'Stopped writing',
+        `${fmtDuration(p.durationMs)}${p.awayMs ? `, of which ${fmtDuration(p.awayMs)} away` : ''}`]));
+      M.awayEpisodes.filter((a) => a.counted).forEach((a) => events.push([a.start, 'Left the writing window',
+        `${fmtDuration(a.durationMs)} (${kindLabel[a.kind] || a.kind})`]));
+      M.pastes.forEach((p) => events.push([p.t, 'Pasted text',
+        `${plural(p.words, 'word')} (${pasteLines(p)}): "${p.text.replace(/\s+/g, ' ').slice(0, 60)}"`]));
+      M.notableEdits.forEach((e) => {
+        if (e.kind !== 'move' && e.kind !== 'paste_own' && !show('deletions')) return;
+        if (e.kind === 'undo' || e.kind === 'redo') {
+          events.push([e.t, e.kind === 'undo' ? 'Undo' : 'Redo', `removed ${plural(e.removed, 'character')}, restored ${plural(e.restored, 'character')}`]);
+        } else if (e.kind === 'move') {
+          events.push([e.t, 'Moved text', plural(e.restored, 'character')]);
+        } else if (e.kind === 'paste_own') {
+          events.push([e.t, 'Pasted own text again', plural(e.restored, 'character')]);
+        } else {
+          events.push([e.t, editLabel[e.kind] || 'Deleted text', plural(e.removed, 'character')]);
+        }
+      });
+      st.events.filter((e) => e.kind === 'copy').forEach((e) => events.push([e.t, 'Copied text', plural(e.chars, 'character')]));
+      events.sort((a, b) => a[0] - b[0]);
+
+      heading('Notable events');
+      if (events.length) {
+        table(
+          [{ title: 'Time', w: 52 }, { title: 'Event', w: 150 }, { title: 'Details', w: CW - 202 }],
+          events.map(([t, what, detail]) => [fmtClock(t), what, detail]),
+        );
+      } else {
+        para('No notable events were recorded.', 10, 14);
+      }
+
+      heading('Minute by minute');
+      const showDel = show('deletions');
+      table(
+        [
+          { title: 'Minute', w: 60 },
+          { title: 'Typed', w: 80, align: 'right' },
+          { title: 'Pasted', w: 80, align: 'right' },
+          ...(showDel ? [{ title: 'Deleted', w: 80, align: 'right' }] : []),
+          { title: 'Words at end', w: 100, align: 'right' },
+          { title: 'Away', w: CW - (showDel ? 400 : 320), align: 'right' },
+        ],
+        M.minutes.map((m) => [m.minute, m.typedChars, m.pastedChars, ...(showDel ? [m.deletedChars] : []), m.wordsAtEnd, m.awayMs ? fmtClock(m.awayMs) : '-']),
+      );
+      para(showDel ? 'Typed, pasted and deleted are counted in characters.' : 'Typed and pasted are counted in characters.', 9, 13);
+      y += 6;
+      para(canAttach
+        ? 'For researchers: every change to the text, with its timing, is attached to this PDF as session-log.json (open the attachments panel in Adobe Acrobat or Reader).'
+        : 'The detailed log could not be attached to this copy of the PDF.', 9, 13);
+
+      // ---- footers ----
+      const pages = doc.getNumberOfPages();
+      for (let i = 1; i <= pages; i += 1) {
+        doc.setPage(i);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Extensive Writing ${CONFIG.VERSION}   |   code ${CODE || 'none'}   |   session started ${fmtStamp(st.startedAt)}   |   page ${i} of ${pages}`, PW / 2, PH - 22, { align: 'center' });
+      }
+
+      const buffer = doc.output('arraybuffer');
+      if (!canAttach) return new Uint8Array(buffer);
+      try {
+        const pdf = await window.PDFLib.PDFDocument.load(buffer);
+        const json = JSON.stringify(exportData(st, M, summary), null, 1);
+        await pdf.attach(new TextEncoder().encode(json), 'session-log.json', {
+          mimeType: 'application/json',
+          description: 'Extensive Writing: full session log',
+          creationDate: new Date(st.startedAt),
+          modificationDate: new Date(),
+        });
+        return await pdf.save();
+      } catch (err) {
+        console.warn('Could not attach the session log', err);
+        return new Uint8Array(buffer);
+      }
+    }
+
+    function saveFile(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    let downloading = false;
+    async function downloadPdf() {
+      if (blocked || S.status !== 'finished' || downloading) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert('The PDF maker did not load. Check the internet connection and reload the page. Your writing is saved.');
+        return;
+      }
+      downloading = true;
+      const buttons = [downloadBtn, $('#summary-download')];
+      buttons.forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = 'Preparing...'; });
+      try {
+        const bytes = await buildPdf(S, computeMetrics(S));
+        saveFile(bytes, `extensive-writing_${fileStamp(S.startedAt)}.pdf`);
+        S.downloads += 1;
+        saveNow();
+        syncNow();
+      } catch (err) {
+        console.error(err);
+        alert('Sorry, the PDF could not be made. Your writing is still saved on this page.');
+      } finally {
+        downloading = false;
+        buttons.forEach((b) => { b.disabled = false; b.textContent = b.dataset.label; });
+      }
+    }
+
+    // ----------------------------- events -----------------------------
+    textarea.addEventListener('input', onInput);
+    textarea.addEventListener('compositionstart', () => { composing = true; });
+    textarea.addEventListener('compositionend', () => {
+      composing = false;
+      setTimeout(() => {
+        if (!blocked && S.status !== 'finished') applyChange('typed', 'compositionend', Date.now());
+        updateCount();
+      }, 0);
+    });
+    textarea.addEventListener('copy', () => {
+      if (blocked || S.status !== 'active') return;
+      const a = Math.min(textarea.selectionStart, textarea.selectionEnd);
+      const b = Math.max(textarea.selectionStart, textarea.selectionEnd);
+      S.events.push({ t: Date.now() - S.startedAt, kind: 'copy', chars: b - a, text: textarea.value.slice(a, b) });
+      scheduleSave();
+    });
+    textarea.addEventListener('focus', () => disableCheckers(textarea));
+
+    window.addEventListener('blur', () => { windowFocused = false; updateAway(); });
+    window.addEventListener('focus', () => { windowFocused = true; updateAway(); });
+    document.addEventListener('visibilitychange', () => {
+      pageHidden = document.hidden;
+      updateAway();
+      if (pageHidden) saveNow();
+    });
+    window.addEventListener('pagehide', () => { saveNow(); sendBeaconCheckpoint(); });
+    window.addEventListener('beforeunload', (e) => {
+      if (!blocked && S && S.status === 'finished' && !S.downloads) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    finishBtn.addEventListener('click', async () => {
+      if (blocked || S.status !== 'active') return;
+      const clickedAt = Date.now();
+      const ok = await confirmDialog({
+        title: 'Finish writing?',
+        body: 'The timer will stop and your text will be locked. You can then download your PDF.',
+        ok: 'Finish',
+      });
+      if (ok) finishSession('finish_button', clickedAt);
+    });
+
+    downloadBtn.addEventListener('click', downloadPdf);
+    $('#summary-download').addEventListener('click', downloadPdf);
+    $('#summary-close').addEventListener('click', () => summaryDialog.close());
+
+    newBtn.addEventListener('click', async () => {
+      if (blocked) return;
+      const ok = await confirmDialog({
+        title: 'Start a new session?',
+        body: S.downloads
+          ? 'This clears the writing from this page so you can start again.'
+          : 'You have not downloaded your PDF yet. Starting a new session will delete this writing from this page.',
+        ok: 'Start new session',
+      });
+      if (!ok) return;
+      if (CONFIG.SERVER_URL && S.status === 'finished' && !S.finalSynced) await syncNow();
+      try {
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(LAST_SEEN_KEY);
+      } catch (err) { /* ignore */ }
+      S = newState();           // so the "leave page?" warning does not fire
+      location.href = location.pathname; // back to the code screen
+    });
+
+    // ----------------------------- start-up / restore -----------------------------
+    function init() {
+      disableCheckers(textarea);
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        saved = raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        saved = null;
+      }
+
+      if (saved && saved.schema === 1 && (saved.status === 'active' || saved.status === 'finished')) {
+        S = saved;
+        textarea.value = S.text;
+        lastValue = S.text;
+        if (S.status === 'active') {
+          const now = Date.now();
+          let lastSeen = Number(localStorage.getItem(LAST_SEEN_KEY)) || S.savedAt || now;
+          lastSeen = Math.min(Math.max(lastSeen, S.savedAt || 0), now);
+          const cur = openAway();
+          if (cur) cur.end = Math.max(cur.start, lastSeen - S.startedAt);
+          const gap = now - lastSeen;
+          if (gap > CONFIG.RESUME_LIMIT_MS) {
+            S.status = 'finished';
+            S.endedAt = lastSeen;
+            S.endReason = 'auto_after_close';
+            saveNow();
+            applyFinished();
+            showNotice('Your last writing session was finished automatically because the page was closed for a long time. Please download your PDF, then start a new session.', 'warn');
+          } else {
+            if (gap >= CONFIG.AWAY_MIN_MS) {
+              S.away.push({ start: lastSeen - S.startedAt, end: now - S.startedAt, kind: 'closed' });
+            }
+            applyActive();
+            startHeartbeat();
+            saveNow();
+            showNotice('Your writing was restored. You can keep writing.');
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+          }
+        } else {
+          applyFinished();
+          showNotice(S.downloads
+            ? 'Your last session is finished. Press New session to start again.'
+            : 'Your last session is finished. Please download your PDF, then start a new session.');
+        }
+      } else {
+        S = newState();
+        applyIdle();
+        showHistoryNotice();
+      }
+      updateCount();
+      updateLive();
+      if (S.status === 'finished') syncFinal();
+    }
+
+    // ----------------------------- code login -----------------------------
+    const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); // "Blue Tiger-42" = "blue-tiger-42"
+    const cfgKey = (c) => `extensive-writing:config:${c}`;
+
+    function showHistoryNotice() {
+      if (HISTORY && HISTORY.sessions > 0) {
+        showNotice(`Welcome back. So far you have written ${fmtNum(HISTORY.words)} words in ${plural(HISTORY.sessions, 'session')}.`);
+      }
+    }
+
+    async function refreshHistory() {
+      if (!CONFIG.SERVER_URL) return;
+      try {
+        const res = await api({ action: 'login', code: CODE, toolVersion: CONFIG.VERSION });
+        if (res && res.ok && res.history) {
+          HISTORY = res.history;
+          if (S && S.status === 'idle') showHistoryNotice();
+        }
+      } catch (err) { /* ignore */ }
+    }
+
+    // Returns { ok, features, history } or { ok: false, error }
+    async function lookupCode(code) {
+      if (!CONFIG.SERVER_URL) {
+        // Test mode (no server yet): everything on, or choose with ?f=wpm,pauses (empty = none)
+        const q = new URLSearchParams(location.search).get('f');
+        const list = q === null ? ['wpm', 'deletions', 'pauses'] : q.split(',');
+        return { ok: true, features: { wpm: list.includes('wpm'), deletions: list.includes('deletions'), pauses: list.includes('pauses') }, history: { sessions: 0, words: 0, writingMs: 0 } };
+      }
+      try {
+        const res = await api({ action: 'login', code, toolVersion: CONFIG.VERSION });
+        if (res && res.ok) {
+          try { localStorage.setItem(cfgKey(code), JSON.stringify({ code: res.code, features: res.features, history: res.history })); } catch (err) { /* ignore */ }
+        }
+        return res || { ok: false, error: 'server' };
+      } catch (err) {
+        // No connection: fall back to what this browser saw last time for this code
+        try {
+          const cached = JSON.parse(localStorage.getItem(cfgKey(code)));
+          if (cached && cached.features) return { ok: true, code: cached.code, features: cached.features, history: cached.history || HISTORY, offline: true };
+        } catch (e) { /* ignore */ }
+        return { ok: false, error: 'network' };
+      }
+    }
+
+    function askForCode(message) {
+      return new Promise((resolve) => {
+        loginError.textContent = message || '';
+        loginInput.value = '';
+        const submit = async () => {
+          const code = normCode(loginInput.value);
+          if (!code) { loginError.textContent = 'Please type your code.'; return; }
+          loginOk.disabled = true;
+          loginOk.textContent = 'Checking...';
+          const res = await lookupCode(code);
+          loginOk.disabled = false;
+          loginOk.textContent = 'Start';
+          if (res.ok) {
+            loginDialog.close();
+            resolve({ code, res });
+          } else {
+            loginError.textContent = res.error === 'network'
+              ? 'Could not reach the server. Check your internet connection and try again.'
+              : 'That code was not recognised. Please check it and try again.';
+          }
+        };
+        loginOk.onclick = submit;
+        $('#login-guest').onclick = () => { loginDialog.close(); resolve({ guest: true }); };
+        loginInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+        loginDialog.oncancel = (e) => e.preventDefault();
+        if (!loginDialog.open) loginDialog.showModal();
+        loginInput.focus();
+      });
+    }
+
+    function startWithCode(code, res) {
+      CODE = res.code || code;   // the code as written in the sheet (e.g. blue-tiger-42); 'code' is the plain form used as the storage key
+      FEATURES = { wpm: !!res.features.wpm, deletions: !!res.features.deletions, pauses: !!res.features.pauses };
+      HISTORY = res.history || { sessions: 0, words: 0, writingMs: 0 };
+      storageKey = `${CONFIG.STORAGE_KEY}:${code}`;
+      LAST_SEEN_KEY = `${storageKey}:lastSeen`;
+      $('#session-code').textContent = CODE;
+      $('#session-tag').classList.add('show');
+      applyFeatures();
+      init();
+    }
+
+    // No code: the page works as a plain writing tool. Nothing is sent to the server and no indicators are shown.
+    function startAsGuest() {
+      CODE = '';
+      FEATURES = { wpm: false, deletions: false, pauses: false };
+      HISTORY = { sessions: 0, words: 0, writingMs: 0 };
+      storageKey = `${CONFIG.STORAGE_KEY}:guest`;
+      LAST_SEEN_KEY = `${storageKey}:lastSeen`;
+      $('#session-code').textContent = 'none';
+      $('#session-tag').classList.add('show');
+      applyFeatures();
+      init();
+    }
+
+    $('#switch-code').addEventListener('click', async () => {
+      if (blocked) return;
+      const ok = await confirmDialog({
+        title: 'Switch to a different code?',
+        body: S && S.status === 'active'
+          ? 'You are in the middle of a writing session. Your writing stays saved under this code, but the timer keeps running. Only switch if you entered the wrong code.'
+          : 'Your writing stays saved under this code. You will be asked to enter a code again.',
+        ok: 'Switch code',
+      });
+      if (!ok) return;
+      location.href = location.pathname;
+    });
+
+    async function boot() {
+      disableCheckers(textarea);
+      textarea.readOnly = true; // locked until a code has been accepted
+      const params = new URLSearchParams(location.search);
+      const urlCode = normCode(params.get('code'));
+      let result = null;
+      if (urlCode) {
+        const res = await lookupCode(urlCode);
+        if (res.ok) result = { code: urlCode, res };
+      }
+      if (!result) {
+        result = await askForCode(urlCode ? 'The code in your link was not recognised. Please type your code.' : '');
+      }
+      if (params.has('code')) {
+        params.delete('code');
+        const rest = params.toString();
+        try { history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '')); } catch (err) { /* ignore */ }
+      }
+      if (result.guest) startAsGuest();
+      else startWithCode(result.code, result.res);
+    }
+
+    boot();
+  })();
+  </script>
+</body>
+</html>
