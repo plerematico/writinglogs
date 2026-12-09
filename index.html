@@ -141,12 +141,18 @@
       cursor: default;
     }
 
-    .footer-panel {
+    .features-row {
       flex: 0 0 auto;
       display: flex;
       gap: 12px;
       align-items: stretch;
       flex-wrap: wrap;
+    }
+    .features-row[hidden] { display: none; }
+    .actions-row {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: flex-end;
     }
 
     .counter-box {
@@ -171,12 +177,6 @@
       font-weight: 700;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-    }
-
-    .save-status {
-      margin-left: auto;
-      color: var(--muted);
-      font-size: 13px;
     }
 
     .actions {
@@ -223,9 +223,29 @@
 
     .btn[hidden] { display: none; }
 
+    #survey-dialog fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+    #survey-dialog legend { font-weight: 600; padding: 0; margin-bottom: 8px; line-height: 1.4; }
+    .likert { display: flex; gap: 8px; }
+    .likert label { flex: 1; position: relative; cursor: pointer; }
+    .likert input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .likert span {
+      display: block; text-align: center; padding: 10px 0; border: 1px solid var(--border);
+      border-radius: 10px; font-weight: 700; background: #fff;
+    }
+    .likert label:hover span { background: #eff6ff; }
+    .likert input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .likert input:focus-visible + span { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
+    .likert-anchors { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+    .pause-bar {
+      flex: 1 1 200px; min-height: 56px; border-radius: 12px; overflow: hidden;
+      background: var(--panel); border: 1px solid var(--border);
+    }
+    .pause-bar[hidden] { display: none; }
+    .pause-bar-fill { height: 100%; width: 0; background: #4ade80; }
+
     .counter-box[hidden] { display: none; }
     .counter-box.indicator { flex: 0 1 170px; }
-    .counter-box.pausing { background: #fffbeb; border-color: #fcd34d; }
     .ind-value { font-size: 1.9rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
     .session-tag {
       position: fixed; top: 12px; right: 12px; display: none; align-items: center; gap: 8px;
@@ -355,24 +375,20 @@
         placeholder="Your thoughts go here..."
       ></textarea>
 
-      <div class="footer-panel">
-        <div class="counter-box">
+      <div class="features-row" id="features-row" hidden>
+        <div class="counter-box indicator" id="ind-words" hidden>
           <span class="counter-label">Words</span>
-          <span id="word-count">0</span>
-          <span class="save-status" id="save-status"></span>
+          <span class="ind-value" id="word-count">0</span>
         </div>
         <div class="counter-box indicator" id="ind-wpm" hidden>
           <span class="counter-label">Words/min</span>
           <span class="ind-value" id="wpm-value">-</span>
         </div>
-        <div class="counter-box indicator" id="ind-deletions" hidden>
-          <span class="counter-label">Deleted</span>
-          <span class="ind-value" id="deletions-value">0</span>
+        <div class="pause-bar" id="pause-bar" role="img" aria-label="Pause bar" hidden>
+          <div class="pause-bar-fill" id="pause-bar-fill"></div>
         </div>
-        <div class="counter-box indicator" id="ind-pauses" hidden>
-          <span class="counter-label" id="pauses-label">Pauses</span>
-          <span class="ind-value" id="pauses-value">0</span>
-        </div>
+      </div>
+      <div class="actions-row">
         <div class="actions">
           <button class="btn" id="finish-session" type="button" disabled>Finish</button>
           <button class="btn" id="download" type="button" disabled>Download PDF</button>
@@ -391,7 +407,7 @@
       <button class="btn secondary" id="login-guest" type="button">Continue without a code</button>
       <button class="btn" id="login-ok" type="button">Start</button>
     </div>
-    <p style="margin-top:12px;font-size:13px;color:var(--muted)">No code? No worries, just leave it blank. You can still use the website.</p>
+    <p style="margin-top:12px;font-size:13px;color:var(--muted)">No code? You can still write. Your writing will not be part of the study.</p>
   </dialog>
 
   <dialog id="confirm-dialog" aria-labelledby="confirm-title">
@@ -400,6 +416,15 @@
     <div class="dialog-actions">
       <button class="btn secondary" id="confirm-cancel" type="button">Cancel</button>
       <button class="btn" id="confirm-ok" type="button">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="survey-dialog" aria-labelledby="survey-title">
+    <h2 id="survey-title">A few quick questions</h2>
+    <p>Before you see your results, please answer these questions about today's writing.</p>
+    <div id="survey-items"></div>
+    <div class="dialog-actions">
+      <button class="btn" id="survey-submit" type="button" disabled>Continue</button>
     </div>
   </dialog>
 
@@ -436,14 +461,24 @@
       SERVER_URL: 'https://script.google.com/macros/s/AKfycbz8-JOh4MleWwEJqfJi1FzYoAk7jL58bO465ub-vfohol9L6tBVGEx3IVvJsUdCzn40/exec',              // paste your Google Apps Script web app URL (ends in /exec). Empty = test mode, no server.
       CHECKPOINT_MS: 60000,        // progress is sent to the server about this often while writing
       GATE_FEEDBACK: true,         // true: the end-of-session summary and the PDF report show only the features switched on for this code
-      TINT_BY_FEATURE: true,       // testing aid: page colour shows the condition (WPM green, deletions yellow, pauses red). Set to false for the real study.
+      SURVEY_ENABLED: true,        // ask the questions below after Finish, before the results and PDF (only for students with a code)
+      SURVEY_POINTS: 4,            // 4 = a 1-4 scale (no middle option)
+      // Keep the ids (comfort, ease, nervous): the Google Sheet has a column for each. Wording and labels are free to change.
+      SURVEY: [
+        { id: 'comfort', text: 'How comfortable did you feel writing today?', low: 'Not at all comfortable', high: 'Very comfortable' },
+        { id: 'ease', text: 'How easy was it to keep writing without stopping?', low: 'Very difficult', high: 'Very easy' },
+        { id: 'nervous', text: 'I felt nervous/stressed while writing today.', low: 'Strongly disagree', high: 'Strongly agree' },
+      ],
+      BAR_GRACE_MS: 2000,          // pause bar: starts to fill after this long without writing
+      BAR_FILL_MS: 180000,         // pause bar: time to fill completely (3 minutes for now)
+      TINT_BY_FEATURE: true,       // testing aid: page colour shows the condition (words green, WPM yellow, pause bar red). Set to false for the real study.
       WPM_MIN_MS: 15000,           // live words-per-minute shows "-" until this much writing time has passed
     };
     // Per-code storage, so two students sharing a browser never see each other's writing
     let storageKey = CONFIG.STORAGE_KEY;
     let LAST_SEEN_KEY = storageKey + ':lastSeen';
     let CODE = '';                                   // this student's code
-    let FEATURES = { wpm: false, deletions: false, pauses: false };
+    let FEATURES = { words: false, wpm: false, pauses: false };
     let HISTORY = { sessions: 0, words: 0, writingMs: 0 };
     const show = (k) => !CONFIG.GATE_FEEDBACK || !!FEATURES[k];
     // ==========================================================================
@@ -451,7 +486,6 @@
     const $ = (sel) => document.querySelector(sel);
     const textarea = $('#writer');
     const wordCountEl = $('#word-count');
-    const saveStatusEl = $('#save-status');
     const noticeEl = $('#notice');
     const finishBtn = $('#finish-session');
     const downloadBtn = $('#download');
@@ -613,24 +647,21 @@
     };
 
     function applyFeatures() {
+      $('#ind-words').hidden = !FEATURES.words;
       $('#ind-wpm').hidden = !FEATURES.wpm;
-      $('#ind-deletions').hidden = !FEATURES.deletions;
-      $('#ind-pauses').hidden = !FEATURES.pauses;
-      $('#pauses-label').textContent = `Pauses (${CONFIG.PAUSE_MIN_MS / 1000} s+)`;
+      $('#pause-bar').hidden = !FEATURES.pauses;
+      $('#features-row').hidden = !(FEATURES.words || FEATURES.wpm || FEATURES.pauses);
       // Testing aid: exactly one feature on = tinted page; none or several = normal colour
-      const TINTS = { wpm: '#ccf0d3', deletions: '#fff3b8', pauses: '#fcd3d3' };
+      const TINTS = { words: '#ccf0d3', wpm: '#fff3b8', pauses: '#fcd3d3' };
       const on = Object.keys(TINTS).filter((k) => FEATURES[k]);
       document.documentElement.style.setProperty('--page-bg', CONFIG.TINT_BY_FEATURE && on.length === 1 ? TINTS[on[0]] : '');
     }
 
     // Live numbers use the same definitions as the PDF report, so the two always agree.
     function updateLive() {
-      if (!S || !(FEATURES.wpm || FEATURES.deletions || FEATURES.pauses)) return;
+      if (!S || !FEATURES.wpm) return;
       const C = CONFIG;
       let wpm = null;
-      let deleted = 0;
-      let pauses = 0;
-      let pausing = false;
       if (S.status !== 'idle' && S.startedAt) {
         const total = Math.max(0, (S.endedAt != null ? S.endedAt : Date.now()) - S.startedAt);
         let awayMs = 0;
@@ -641,26 +672,88 @@
         });
         const writingMs = Math.max(0, total - awayMs);
         if (writingMs >= C.WPM_MIN_MS) wpm = countWords(textarea.value) / (writingMs / 60000);
-        let last = null;
-        for (const e of S.events) {
-          if (e.kind === 'edit' && e.action !== 'move') deleted += e.deleted.length;
-          if (e.kind === 'edit' || e.kind === 'compose') {
-            if (last !== null && e.t - last >= C.PAUSE_MIN_MS) pauses += 1;
-            last = e.t;
-          }
-        }
-        pausing = S.status === 'active' && !blocked && !pageHidden && windowFocused
-          && last !== null && total - last >= C.PAUSE_MIN_MS;
       }
       $('#wpm-value').textContent = wpm === null ? '-' : String(Math.round(wpm));
-      $('#deletions-value').textContent = fmtNum(deleted);
-      $('#pauses-value').textContent = fmtNum(pauses);
-      $('#ind-pauses').classList.toggle('pausing', pausing);
     }
 
-    const setSaveStatus = (txt) => {
-      saveStatusEl.textContent = txt;
-    };
+    // ----------------------------- pause bar -----------------------------
+    // The bar fills with time since the student last wrote (time away counts too).
+    // It starts after BAR_GRACE_MS without writing, and only empties once the student has typed one
+    // whole new word and the first letter of the next. Deleting, pasting or typing part of a word never empties it.
+    const BAR = { actAt: null, fillFrom: null, W: null };
+    const NOT_WRITING = new Set(['paste', 'paste_own', 'drop', 'move']);
+    const freshWord = () => ({ buf: '', lead: false, pos: null });
+
+    function barRender(level, emptying) {
+      const fill = $('#pause-bar-fill');
+      if (!fill) return;
+      fill.style.transition = emptying
+        ? 'width 0.9s ease-out, background-color 0.9s ease-out'
+        : 'width 1s linear, background-color 1.5s ease';
+      fill.style.width = `${Math.round(level * 10000) / 100}%`;
+      fill.style.backgroundColor = level < 1 / 3 ? '#4ade80' : level < 2 / 3 ? '#facc15' : '#f87171';
+    }
+
+    function barClear() {
+      BAR.actAt = null;
+      BAR.fillFrom = null;
+      BAR.W = null;
+      barRender(0, true);
+    }
+
+    // Brings the bar up to date (called every second and before every keystroke is processed)
+    function barTick(now) {
+      if (!FEATURES.pauses || !S || S.status !== 'active' || blocked) return;
+      if (BAR.actAt === null) BAR.actAt = now;
+      if (BAR.fillFrom === null && now - BAR.actAt >= CONFIG.BAR_GRACE_MS) {
+        BAR.fillFrom = BAR.actAt + CONFIG.BAR_GRACE_MS;
+        BAR.W = freshWord();
+      }
+      barRender(BAR.fillFrom === null ? 0 : Math.min(1, (now - BAR.fillFrom) / CONFIG.BAR_FILL_MS), false);
+    }
+
+    function barReset(now) {
+      BAR.fillFrom = null;
+      BAR.W = null;
+      BAR.actAt = now;
+      barRender(0, true);
+    }
+
+    // Typing in an input method (IME) counts as writing for the 2 second wait; the finished text arrives as a normal edit
+    function barOnCompose(now) {
+      if (!FEATURES.pauses) return;
+      barTick(now);
+      if (BAR.fillFrom === null) BAR.actAt = now;
+    }
+
+    // Called for every change to the text. d = what was inserted/deleted, prev = the text before the change.
+    function barOnEdit(action, d, prev, now) {
+      if (!FEATURES.pauses || NOT_WRITING.has(action)) {
+        if (FEATURES.pauses && BAR.W) BAR.W = freshWord(); // a paste breaks the run of typed text
+        return;
+      }
+      barTick(now);
+      if (BAR.fillFrom === null) { BAR.actAt = now; return; }
+      const W = BAR.W || (BAR.W = freshWord());
+      if (action === 'typed' && d.inserted) {
+        if (d.deleted || W.pos === null || d.pos !== W.pos) {
+          W.buf = '';
+          W.lead = d.pos > 0 && /\S/.test(prev.charAt(d.pos - 1)); // continuing a word that was already there
+        }
+        W.buf += d.inserted;
+        W.pos = d.pos + d.inserted.length;
+        const rest = W.lead ? W.buf.replace(/^\S+/, '') : W.buf;
+        if (/^\s*\S+\s+\S/.test(rest)) barReset(now);
+        return;
+      }
+      if (d.deleted && !d.inserted && W.pos !== null && d.pos + d.deleted.length === W.pos
+          && (action === 'backspace' || action === 'word_delete' || action === 'line_delete' || action === 'cut')) {
+        W.buf = W.buf.slice(0, Math.max(0, W.buf.length - d.deleted.length)); // deleting what was just typed
+        W.pos = d.pos;
+        return;
+      }
+      if (action !== 'delete') BAR.W = freshWord(); // anything else: start counting again
+    }
 
     const showNotice = (txt, tone = 'info') => {
       noticeEl.textContent = txt;
@@ -692,7 +785,7 @@
       finishBtn.disabled = true;
       downloadBtn.disabled = true;
       newBtn.hidden = true;
-      setSaveStatus('');
+      barClear();
     }
 
     function applyActive() {
@@ -713,6 +806,7 @@
       downloadBtn.disabled = false;
       newBtn.hidden = false;
       stopHeartbeat();
+      barClear();
     }
 
     function confirmDialog({ title, body, ok }) {
@@ -749,9 +843,7 @@
         S.savedBy = TAB_ID;
         localStorage.setItem(storageKey, JSON.stringify(S));
         localStorage.setItem(LAST_SEEN_KEY, String(S.savedAt));
-        setSaveStatus(syncFailing ? 'Saved ✓ (not synced yet)' : 'Saved ✓');
       } catch (err) {
-        setSaveStatus('Not saved');
         showNotice('Autosave is not working in this browser. Please keep this page open until you have downloaded your PDF.', 'warn');
       }
     }
@@ -767,7 +859,7 @@
         if (blocked || !S || S.status !== 'active') return;
         try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (err) { /* ignore */ }
       }, CONFIG.HEARTBEAT_MS);
-      liveTimer = setInterval(updateLive, 1000);
+      liveTimer = setInterval(() => { updateLive(); barTick(Date.now()); }, 1000);
       updateLive();
       syncNow();
       scheduleCheckpoint();
@@ -830,13 +922,14 @@
         pauseCount: M.pauseCount,
         longStopCount: M.longStopCount,
       };
+      if (S.survey) p.survey = { answers: S.survey.answers };
       if (withText) p.text = S.text.slice(0, 45000);
       return p;
     }
 
     async function syncNow() {
       if (!CONFIG.SERVER_URL || !CODE || !S || S.status === 'idle' || blocked || syncing) return;
-      const sig = `${S.status}|${S.events.length}|${S.away.length}|${S.downloads}`;
+      const sig = `${S.status}|${S.events.length}|${S.away.length}|${S.downloads}|${S.survey ? 1 : 0}`;
       if (sig === lastSyncSig) return;
       syncing = true;
       try {
@@ -844,12 +937,11 @@
         if (!res || !res.ok) throw new Error((res && res.error) || 'sync_failed');
         lastSyncSig = sig;
         syncFailing = false;
-        if (S.status === 'finished' && !S.finalSynced) { S.finalSynced = true; saveNow(); }
+        if (S.status === 'finished' && surveyDone() && !S.finalSynced) { S.finalSynced = true; saveNow(); }
       } catch (err) {
         syncFailing = true;
       } finally {
         syncing = false;
-        if (syncFailing && S && S.status !== 'idle') setSaveStatus('Saved ✓ (not synced yet)');
       }
     }
 
@@ -890,7 +982,6 @@
       finishBtn.disabled = true;
       downloadBtn.disabled = true;
       newBtn.hidden = true;
-      setSaveStatus('');
       showNotice('This writing page has been opened in another tab or window. Please continue there and close this tab.', 'warn');
     }
 
@@ -944,6 +1035,7 @@
     function noteComposition(now) {
       if (S.status === 'idle') startSession(now);
       markPresent(now);
+      barOnCompose(now);
       S.events.push({ t: now - S.startedAt, kind: 'compose' });
       scheduleSave();
     }
@@ -982,6 +1074,7 @@
         }
       }
 
+      barOnEdit(action, d, prev, now);
       adjustSpans(d.pos, d.deleted.length, d.inserted.length);
       if ((action === 'paste' || action === 'drop') && d.inserted) {
         S.pasteSpans.push({ t, start: d.pos, end: d.pos + d.inserted.length, text: d.inserted });
@@ -1016,6 +1109,70 @@
       updateLive();
     }
 
+    // ----------------------------- questionnaire -----------------------------
+    const surveyDone = () => !(CONFIG.SURVEY_ENABLED && CODE) || !!(S && S.survey);
+
+    function askSurvey() {
+      return new Promise((resolve) => {
+        const dlg = $('#survey-dialog');
+        const box = $('#survey-items');
+        const submit = $('#survey-submit');
+        const N = CONFIG.SURVEY_POINTS;
+        box.textContent = '';
+        CONFIG.SURVEY.forEach((q) => {
+          const fs = document.createElement('fieldset');
+          const lg = document.createElement('legend');
+          lg.textContent = q.text;
+          const row = document.createElement('div');
+          row.className = 'likert';
+          for (let v = 1; v <= N; v += 1) {
+            const lab = document.createElement('label');
+            const inp = document.createElement('input');
+            inp.type = 'radio'; inp.name = `survey_${q.id}`; inp.value = String(v);
+            const sp = document.createElement('span');
+            sp.textContent = String(v);
+            lab.append(inp, sp);
+            row.append(lab);
+          }
+          const anchors = document.createElement('div');
+          anchors.className = 'likert-anchors';
+          const lo = document.createElement('span'); lo.textContent = `1 = ${q.low}`;
+          const hi = document.createElement('span'); hi.textContent = `${N} = ${q.high}`;
+          anchors.append(lo, hi);
+          fs.append(lg, row, anchors);
+          box.append(fs);
+        });
+        const answers = () => {
+          const out = {};
+          CONFIG.SURVEY.forEach((q) => {
+            const c = box.querySelector(`input[name="survey_${q.id}"]:checked`);
+            if (c) out[q.id] = Number(c.value);
+          });
+          return out;
+        };
+        const shownAt = Date.now();
+        submit.disabled = true;
+        box.onchange = () => { submit.disabled = Object.keys(answers()).length < CONFIG.SURVEY.length; };
+        submit.onclick = () => {
+          const a = answers();
+          if (Object.keys(a).length < CONFIG.SURVEY.length) return;
+          S.survey = { answers: a, points: N, answeredAt: Date.now(), seconds: Math.round((Date.now() - shownAt) / 100) / 10 };
+          saveNow();
+          dlg.close();
+          resolve();
+        };
+        dlg.oncancel = (e) => e.preventDefault(); // cannot be skipped with Esc
+        dlg.showModal();
+      });
+    }
+
+    // After Finish (or after a reload before the questions were answered): questions, then results
+    async function afterFinish() {
+      if (!surveyDone()) await askSurvey();
+      showSummary();
+      syncFinal();
+    }
+
     function finishSession(reason, when) {
       if (S.status !== 'active') return;
       if (textarea.value !== lastValue) applyChange('typed', 'finish_commit', when);
@@ -1028,9 +1185,9 @@
       applyFinished();
       hideNotice();
       textarea.blur();
-      showSummary();
       updateLive();
-      syncFinal();
+      syncNow();      // records that the session ended, even if the tab is closed during the questions
+      afterFinish();
     }
 
     // ----------------------------- metrics -----------------------------
@@ -1242,30 +1399,10 @@
         if (M.flow === 'slower_later') out.push('You wrote faster at the beginning than towards the end.');
       }
 
-      if (show('pauses')) {
-        const stopLabel = fmtDuration(C.LONG_STOP_MS);
-        if (!M.longStopCount) {
-          out.push(`You never stopped writing for ${stopLabel} or more.`);
-        } else {
-          const L = M.longestStop;
-          const when = L.start < 60000 ? 'near the start' : `about ${plural(Math.round(L.start / 60000), 'minute')} in`;
-          out.push(`You stopped writing for ${stopLabel} or more ${timesWord(M.longStopCount)}. The longest stop was ${fmtDuration(L.durationMs)}, ${when}.`);
-        }
-      }
-
       if (!M.awayCount) {
         out.push('You stayed in the writing window the whole time.');
       } else {
         out.push(`You left the writing window ${timesWord(M.awayCount)}, for ${fmtDuration(M.awayMs)} in total.${M.awayClosedCount ? ' This includes time when the page was closed.' : ''}`);
-      }
-
-      if (show('deletions')) {
-        if (!M.deletedChars) {
-          out.push('You did not delete anything.');
-        } else {
-          const pct = M.deletionPct < 1 ? 'less than 1%' : `about ${Math.round(M.deletionPct)}%`;
-          out.push(`You deleted ${pct} of what you wrote.`);
-        }
       }
 
       if (M.pasteCount) {
@@ -1282,9 +1419,7 @@
         [fmtNum(M.finalWords), 'words', null],
         [fmtClock(M.totalMs), 'minutes:seconds', null],
         [M.wpm < 1 ? '<1' : String(Math.round(M.wpm)), 'words per minute', 'wpm'],
-        [String(M.longStopCount), `stops of ${CONFIG.LONG_STOP_MS / 1000} s or more`, 'pauses'],
         [String(M.awayCount), 'times away', null],
-        [M.deletedChars && M.deletionPct < 1 ? '<1%' : `${Math.round(M.deletionPct)}%`, 'deleted', 'deletions'],
       ].filter((r) => !r[2] || show(r[2]));
       const box = $('#summary-stats');
       box.textContent = '';
@@ -1342,6 +1477,7 @@
           screen: `${screen.width}x${screen.height}`,
           window: `${window.innerWidth}x${window.innerHeight}`,
         },
+        survey: st.survey || null,
         downloadsBeforeThisOne: st.downloads,
         definitions: {
           times: 'All t/start/end values are milliseconds since the first keystroke.',
@@ -1519,16 +1655,6 @@
       y += 6;
 
       heading('Key numbers');
-      const da = M.deletionActions;
-      const daParts = [
-        `backspace ${da.backspace}`, `delete key ${da.delete}`, `whole word ${da.word_delete}`,
-        `whole line ${da.line_delete}`, `cut ${da.cut}`, `typed over a selection ${da.overwrite}`,
-        `undo ${da.undo}`,
-      ];
-      if (da.redo) daParts.push(`redo ${da.redo}`);
-      if (da.drag) daParts.push(`dragged out ${da.drag}`);
-      if (da.other) daParts.push(`other ${da.other}`);
-      const pauseAvg = M.pauseCount ? M.pauseTotalMs / M.pauseCount / 1000 : 0;
       const rows = [
         ['Session started', fmtStamp(st.startedAt)],
         ['Session finished', `${fmtStamp(st.endedAt)}${st.endReason === 'auto_after_close' ? ' (finished automatically)' : ''}`],
@@ -1539,12 +1665,6 @@
         ['Words per minute (writing time)', M.wpm.toFixed(1), 'wpm'],
         ['Characters typed', fmtNum(M.typedChars)],
         ['Characters pasted', `${fmtNum(M.pastedChars)} (${plural(M.pasteCount, 'paste')})`],
-        ['Characters deleted', `${fmtNum(M.deletedChars)} (${M.deletionPct.toFixed(1)}% of all text added)`, 'deletions'],
-        ['Deletion actions', `${M.deletionActionsTotal}: ${daParts.join(', ')}`, 'deletions'],
-        ['Undo / redo used', `${M.undoCount} / ${M.redoCount}`, 'deletions'],
-        [`Pauses of ${CONFIG.PAUSE_MIN_MS / 1000} s or more`, `${M.pauseCount} (total ${fmtClock(M.pauseTotalMs)}, average ${pauseAvg.toFixed(1)} s)`, 'pauses'],
-        [`Stops of ${CONFIG.LONG_STOP_MS / 1000} s or more`, M.longStopCount ? `${M.longStopCount} (longest ${fmtClock(M.longestStopMs)})` : '0', 'pauses'],
-        ['Time from last keystroke to Finish', fmtClock(M.afterLastEditMs), 'pauses'],
         ['Text copied from the writing box', plural(M.copyCount, 'time')],
       ];
       if (M.replacementCount) rows.push(['Autocorrect / suggestion replacements', String(M.replacementCount)]);
@@ -1563,7 +1683,7 @@
       // ---- Timeline ----
       newPage();
       title('Writing Timeline');
-      para(`The blue line shows how many words were in your text.${show('pauses') ? ` Yellow areas are stops of ${CONFIG.LONG_STOP_MS / 1000} seconds or more.` : ''} Orange areas are times away from the writing window. Grey dots are pastes.`, 10, 14);
+      para(`The blue line shows how many words were in your text. Orange areas are times away from the writing window. Grey dots are pastes.`, 10, 14);
       y += 14;
       const gx = MG + 34;
       const gw = CW - 40;
@@ -1580,8 +1700,6 @@
       const X = (t) => gx + (Math.min(Math.max(t, 0), T) / T) * gw;
       const Y = (w) => gy + gh - (w / yMax) * gh;
 
-      doc.setFillColor(254, 240, 138);
-      if (show('pauses')) M.longStops.forEach((p) => doc.rect(X(p.start), gy, Math.max(X(p.end) - X(p.start), 0.8), gh, 'F'));
       doc.setFillColor(253, 186, 116);
       M.awayEpisodes.filter((a) => a.counted).forEach((a) => doc.rect(X(a.start), gy, Math.max(X(a.end) - X(a.start), 0.8), gh, 'F'));
 
@@ -1629,11 +1747,6 @@
       doc.line(gx, ly - 3, gx + 20, ly - 3);
       doc.text('Words in your text', gx + 26, ly);
       let lx = gx + 130;
-      if (show('pauses')) {
-        doc.setFillColor(254, 240, 138); doc.rect(lx, ly - 8, 14, 10, 'F');
-        doc.text(`Stop of ${CONFIG.LONG_STOP_MS / 1000} s or more`, lx + 20, ly);
-        lx += 135;
-      }
       doc.setFillColor(253, 186, 116); doc.rect(lx, ly - 8, 14, 10, 'F');
       doc.text('Away from the window', lx + 20, ly);
       lx += 135;
@@ -1653,14 +1766,12 @@
         word_delete: 'Deleted words', overwrite: 'Typed over a selection', drag: 'Dragged text out', other: 'Deleted text',
       };
       const events = [];
-      if (show('pauses')) M.longStops.forEach((p) => events.push([p.start, 'Stopped writing',
-        `${fmtDuration(p.durationMs)}${p.awayMs ? `, of which ${fmtDuration(p.awayMs)} away` : ''}`]));
       M.awayEpisodes.filter((a) => a.counted).forEach((a) => events.push([a.start, 'Left the writing window',
         `${fmtDuration(a.durationMs)} (${kindLabel[a.kind] || a.kind})`]));
       M.pastes.forEach((p) => events.push([p.t, 'Pasted text',
         `${plural(p.words, 'word')} (${pasteLines(p)}): "${p.text.replace(/\s+/g, ' ').slice(0, 60)}"`]));
       M.notableEdits.forEach((e) => {
-        if (e.kind !== 'move' && e.kind !== 'paste_own' && !show('deletions')) return;
+        if (e.kind !== 'move' && e.kind !== 'paste_own') return;
         if (e.kind === 'undo' || e.kind === 'redo') {
           events.push([e.t, e.kind === 'undo' ? 'Undo' : 'Redo', `removed ${plural(e.removed, 'character')}, restored ${plural(e.restored, 'character')}`]);
         } else if (e.kind === 'move') {
@@ -1685,19 +1796,17 @@
       }
 
       heading('Minute by minute');
-      const showDel = show('deletions');
       table(
         [
           { title: 'Minute', w: 60 },
           { title: 'Typed', w: 80, align: 'right' },
           { title: 'Pasted', w: 80, align: 'right' },
-          ...(showDel ? [{ title: 'Deleted', w: 80, align: 'right' }] : []),
           { title: 'Words at end', w: 100, align: 'right' },
-          { title: 'Away', w: CW - (showDel ? 400 : 320), align: 'right' },
+          { title: 'Away', w: CW - 320, align: 'right' },
         ],
-        M.minutes.map((m) => [m.minute, m.typedChars, m.pastedChars, ...(showDel ? [m.deletedChars] : []), m.wordsAtEnd, m.awayMs ? fmtClock(m.awayMs) : '-']),
+        M.minutes.map((m) => [m.minute, m.typedChars, m.pastedChars, m.wordsAtEnd, m.awayMs ? fmtClock(m.awayMs) : '-']),
       );
-      para(showDel ? 'Typed, pasted and deleted are counted in characters.' : 'Typed and pasted are counted in characters.', 9, 13);
+      para('Typed and pasted are counted in characters.', 9, 13);
       y += 6;
       para(canAttach
         ? 'For researchers: every change to the text, with its timing, is attached to this PDF as session-log.json (open the attachments panel in Adobe Acrobat or Reader).'
@@ -1746,6 +1855,7 @@
     let downloading = false;
     async function downloadPdf() {
       if (blocked || S.status !== 'finished' || downloading) return;
+      if (!surveyDone()) { afterFinish(); return; } // questions first
       if (!window.jspdf || !window.jspdf.jsPDF) {
         alert('The PDF maker did not load. Check the internet connection and reload the page. Your writing is saved.');
         return;
@@ -1889,7 +1999,10 @@
       }
       updateCount();
       updateLive();
-      if (S.status === 'finished') syncFinal();
+      if (S.status === 'finished') {
+        if (surveyDone()) syncFinal();
+        else afterFinish();   // the page was reloaded before the questions were answered
+      }
     }
 
     // ----------------------------- code login -----------------------------
@@ -1916,10 +2029,10 @@
     // Returns { ok, features, history } or { ok: false, error }
     async function lookupCode(code) {
       if (!CONFIG.SERVER_URL) {
-        // Test mode (no server yet): everything on, or choose with ?f=wpm,pauses (empty = none)
+        // Test mode (no server yet): everything on, or choose with ?f=words,wpm,pauses (empty = none)
         const q = new URLSearchParams(location.search).get('f');
-        const list = q === null ? ['wpm', 'deletions', 'pauses'] : q.split(',');
-        return { ok: true, features: { wpm: list.includes('wpm'), deletions: list.includes('deletions'), pauses: list.includes('pauses') }, history: { sessions: 0, words: 0, writingMs: 0 } };
+        const list = q === null ? ['words', 'wpm', 'pauses'] : q.split(',');
+        return { ok: true, features: { words: list.includes('words'), wpm: list.includes('wpm'), pauses: list.includes('pauses') }, history: { sessions: 0, words: 0, writingMs: 0 } };
       }
       try {
         const res = await api({ action: 'login', code, toolVersion: CONFIG.VERSION });
@@ -1969,7 +2082,7 @@
 
     function startWithCode(code, res) {
       CODE = res.code || code;   // the code as written in the sheet (e.g. blue-tiger-42); 'code' is the plain form used as the storage key
-      FEATURES = { wpm: !!res.features.wpm, deletions: !!res.features.deletions, pauses: !!res.features.pauses };
+      FEATURES = { words: !!res.features.words, wpm: !!res.features.wpm, pauses: !!res.features.pauses };
       HISTORY = res.history || { sessions: 0, words: 0, writingMs: 0 };
       storageKey = `${CONFIG.STORAGE_KEY}:${code}`;
       LAST_SEEN_KEY = `${storageKey}:lastSeen`;
@@ -1982,7 +2095,7 @@
     // No code: the page works as a plain writing tool. Nothing is sent to the server and no indicators are shown.
     function startAsGuest() {
       CODE = '';
-      FEATURES = { wpm: false, deletions: false, pauses: false };
+      FEATURES = { words: false, wpm: false, pauses: false };
       HISTORY = { sessions: 0, words: 0, writingMs: 0 };
       storageKey = `${CONFIG.STORAGE_KEY}:guest`;
       LAST_SEEN_KEY = `${storageKey}:lastSeen`;
